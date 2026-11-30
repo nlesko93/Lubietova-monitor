@@ -61,6 +61,8 @@ jobs:
         # bez secretu CLOUDFLARE_API_TOKEN len zapíše, že notifikácie sú vypnuté
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          # heslo správcu pre čítanie spätnej väzby (voliteľné)
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
         run: node scripts/push/setup.mjs
 
       - uses: actions/configure-pages@v5

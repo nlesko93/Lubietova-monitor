@@ -543,3 +543,24 @@ body:not(.show-unavailable) .theme:not(:has(.card:not(.is-unavailable):not([hidd
 .btn-secondary { background: var(--surface-2); color: var(--text-primary); border: 1px solid var(--border); }
 .btn-primary:disabled, .btn-secondary:disabled { opacity: 0.6; cursor: progress; }
 .hidden-panels { margin-bottom: 8px; }
+
+/* ---------- spätná väzba ---------- */
+.fb-form { display: flex; flex-direction: column; gap: 10px; }
+.fb-label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; font-weight: 600; }
+.fb-label small { font-weight: 400; color: var(--text-muted); }
+.fb-form select, .fb-form textarea, .fb-form input, .owner-login input {
+  font: inherit; font-size: 0.92rem; font-weight: 400; color: var(--text-primary); background: var(--page);
+  border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; width: 100%; box-sizing: border-box;
+}
+.fb-form textarea { resize: vertical; min-height: 110px; }
+.fb-form :focus-visible, .owner-login input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.fb-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.fb-result:empty { display: none; }
+.owner-login { display: flex; gap: 8px; margin-bottom: 8px; }
+.owner-link[hidden] { display: none; }
+.owner-link { align-self: center; font-size: 0.85rem; }
+.fb-list { list-style: none; margin: 0 0 10px; padding: 0; }
+.fb-item { padding: 10px 0; border-top: 1px solid var(--border); }
+.fb-text { margin: 4px 0; white-space: pre-wrap; font-size: 0.9rem; overflow-wrap: anywhere; }
+.fb-contact { font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 4px; overflow-wrap: anywhere; }
+.footer .linklike[hidden] { display: none; }

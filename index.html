@@ -334,14 +334,55 @@
     <h3>Dlaždice v páse „Dnes v obci"</h3>
     <div id="settings-tiles" class="set-tiles"></div>
   </section>
+  <section class="settings-sec">
+    <h3>💬 Spätná väzba</h3>
+    <p class="set-note">Chýba ti tu niečo, niečo nefunguje alebo máš nápad? Daj vedieť.</p>
+    <div class="set-actions">
+      <button type="button" class="btn-secondary" data-feedback hidden>Napísať spätnú väzbu</button>
+      <a href="#spravca" class="linklike owner-link" id="owner-link" hidden>Pre správcu stránky</a>
+    </div>
+  </section>
   <form method="dialog" class="set-actions set-foot">
     <button type="button" class="btn-secondary" id="settings-reset">Obnoviť pôvodné</button>
     <button class="btn-primary">Hotovo</button>
   </form>
 </dialog>
 
+<dialog class="settings feedback" id="feedback" aria-labelledby="feedback-title">
+  <form method="dialog" class="settings-head">
+    <h2 id="feedback-title">💬 Spätná väzba</h2>
+    <button class="settings-close" aria-label="Zavrieť">×</button>
+  </form>
+  <div class="settings-sec">
+    <form class="fb-form">
+      <label class="fb-label">O čo ide?
+        <select name="kind"></select>
+      </label>
+      <label class="fb-label">Správa
+        <textarea name="text" rows="5" maxlength="2000" required placeholder="Napíš, čo ti chýba, čo nefunguje alebo čo by sa dalo zlepšiť…"></textarea>
+      </label>
+      <label class="fb-label">Kontakt <small>(nepovinné — ak chceš odpoveď: e-mail alebo telefón)</small>
+        <input name="contact" maxlength="200" autocomplete="email">
+      </label>
+      <label class="fb-hp" aria-hidden="true">Web <input name="website" tabindex="-1" autocomplete="off"></label>
+      <p class="set-note set-small">Správa ide len správcovi stránky, nikde sa nezverejňuje. Bez registrácie; IP adresa sa neukladá.</p>
+      <div class="set-actions"><button type="submit" class="btn-primary">Odoslať</button></div>
+    </form>
+    <p class="set-note fb-result" aria-live="polite"></p>
+  </div>
+</dialog>
+
+<dialog class="settings" id="owner" aria-labelledby="owner-title">
+  <form method="dialog" class="settings-head">
+    <h2 id="owner-title">Spätná väzba — správca</h2>
+    <button class="settings-close" aria-label="Zavrieť">×</button>
+  </form>
+  <div class="settings-sec" id="owner-body"></div>
+</dialog>
+
 <footer class="footer">
   <p>Ľubietová naživo — nezávislý prehľad verejne dostupných (OSINT) údajov. Nie je oficiálnou stránkou obce.</p>
+  <p><button type="button" class="linklike" data-feedback hidden>💬 Napísať spätnú väzbu</button></p>
   <p class="sources">Zdroje: <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a> ·
     <a href="https://meteoalarm.org/" rel="noopener">Meteoalarm</a> ·
     <a href="https://adsb.lol/" rel="noopener">adsb.lol</a> ·

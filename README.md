@@ -98,6 +98,19 @@ bezplatný účet → *My Profile → API Tokens → Create Token* → šablóna
 **Edit Cloudflare Workers** (Account Resources: tvoj účet, Zone Resources: All zones)
 → token ulož ako repo secret **`CLOUDFLARE_API_TOKEN`**. Zvyšok urobí najbližší beh Actions.
 
+### Spätná väzba
+
+Návštevníci môžu cez **⚙ → Napísať spätnú väzbu** (alebo odkaz v pätičke) poslať
+správu — anonymne, kontakt je nepovinný. Správy sa ukladajú v tej istej službe na
+Cloudflare, **nie sú verejné**, IP adresa sa neukladá (len krátkodobý odtlačok na
+limit 5 správ za hodinu).
+
+- Zapnutie: repo secret **`ADMIN_PASSWORD`** (vlastné heslo, ideálne dlhé). Bez neho
+  je formulár skrytý.
+- Čítanie: `…/Lubietova-monitor/#spravca` (alebo ⚙ → *Pre správcu stránky*), prihlásenie
+  heslom. Tam sa dajú správy mazať a zapnúť **upozornenie na novú spätnú väzbu**
+  na danom zariadení.
+
 ## Inštalácia ako aplikácia (PWA)
 
 Stránku si môžeš pridať na plochu telefónu alebo počítača ako aplikáciu:

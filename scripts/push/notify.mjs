@@ -130,7 +130,7 @@ function groupNews(list) {
   for (const items of groups.values()) {
     if (items.length <= 2) { out.push(...items); continue; }
     const f = items[0];
-    out.push({ ...f, ids: items.map(i => i.id), title: `${f.title.split(' ')[0]} ${f.groupTitle}: ${items.length} nové`, body: items.slice(0, 3).map(i => i.body).join(' · ') });
+    out.push({ ...f, ids: items.map(i => i.id), title: `${f.title.split(' ')[0]} ${f.groupTitle}: ${items.length} ${items.length < 5 ? 'nové' : 'nových'}`, body: items.slice(0, 3).map(i => i.body).join(' · ') });
   }
   return out;
 }
@@ -151,6 +151,17 @@ async function main() {
   if (!token() || !push?.enabled || !push.url) { console.log('notifikácie: nie sú nastavené — preskakujem'); return; }
   const all = await candidates();
   const state = await api(push.url, '/admin/state');
+  // 💬 spätná väzba — upozornenie len pre zariadenia správcu
+  if (push.feedback) {
+    const kinds = { napad: 'nápad', chyba: 'chyba', udaje: 'údaje', ine: 'správa' };
+    try {
+      const fb = await api(push.url, '/admin/feedback');
+      for (const f of fb.items || []) {
+        all.push({ id: `fb:${f.id}`, topic: 'spatna-vazba', owner: true, kind: 'timed', group: 'fb', groupTitle: 'Spätná väzba',
+          title: `💬 Spätná väzba: ${kinds[f.kind] || 'správa'}`, body: cut(f.preview, 160), url: '#spravca', urgency: 'normal' });
+      }
+    } catch (e) { console.log('notifikácie: spätnú väzbu sa nepodarilo načítať —', e.message); }
+  }
   const sent = state.sent || {};
   const firstRun = Object.keys(sent).length === 0;
   const fresh = all.filter(n => !sent[n.id]);
@@ -175,7 +186,7 @@ async function main() {
   const gone = new Set();
   const stats = {};
   for (const n of toSend) {
-    const targets = subs.filter(s => (s.t || []).includes(n.topic) && !gone.has(s.id));
+    const targets = subs.filter(s => (n.owner ? s.o : (s.t || []).includes(n.topic)) && !gone.has(s.id));
     const payload = { title: n.title, body: n.body, url: new URL(n.url, SITE).href, tag: n.ids ? n.group : n.id };
     const st = stats[n.id.split(':')[0]] ||= { ok: 0, gone: 0, err: 0 };
     for (let i = 0; i < targets.length; i += 10) {

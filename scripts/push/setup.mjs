@@ -18,7 +18,13 @@ async function main() {
   const source = await readFile(`${ROOT}worker/index.js`, 'utf8');
   const site = new URL(CONFIG.siteUrl);
   const origins = [site.origin, 'http://localhost:8765'].join(',');
-  const version = crypto.createHash('sha256').update(`${source}|${origins}|${sendKey()}|${COMPAT_DATE}`).digest('hex').slice(0, 12);
+  // heslo správcu (repo secret ADMIN_PASSWORD): prehliadač posiela SHA-256 hesla,
+  // Worker si drží len SHA-256 z toho — samotné heslo nikde neleží
+  const pass = process.env.ADMIN_PASSWORD || '';
+  const sha = x => crypto.createHash('sha256').update(x).digest('hex');
+  const ownerKey = pass ? sha(sha(pass)) : '';
+  if (!pass) console.log('  push: secret ADMIN_PASSWORD nie je nastavený — formulár spätnej väzby bude skrytý');
+  const version = crypto.createHash('sha256').update(`${source}|${origins}|${sendKey()}|${ownerKey}|${COMPAT_DATE}`).digest('hex').slice(0, 12);
 
   const acc = await accountId();
   const sub = await workersSubdomain(acc, true);
@@ -50,6 +56,7 @@ async function main() {
         { type: 'secret_text', name: 'SEND_KEY', text: sendKey() },
         { type: 'plain_text', name: 'ALLOWED_ORIGINS', text: origins },
         { type: 'plain_text', name: 'VERSION', text: version },
+        ...(ownerKey ? [{ type: 'secret_text', name: 'OWNER_KEY', text: ownerKey }] : []),
       ],
     };
     const form = new FormData();
@@ -69,7 +76,7 @@ async function main() {
     }
     console.log(current?.version === version ? '  push: služba odpovedá ✓' : '  push: služba zatiaľ neodpovedá (DNS novej subdomény môže trvať pár minút)');
   }
-  await writeResult('push', { enabled: true, url });
+  await writeResult('push', { enabled: true, url, feedback: !!ownerKey });
 }
 
 try {

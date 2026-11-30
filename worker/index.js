@@ -9,14 +9,21 @@
 // Verejné:   GET  /config       → { publicKey, topics, version }
 //            POST /subscribe    { subscription, topics }
 //            POST /unsubscribe  { endpoint }
+//            POST /feedback     { kind, text, contact? }  (spätná väzba)
+// Pre správcu stránky (Authorization: Bearer <heslo správcu>):
+//            GET  /owner/feedback          → zoznam spätnej väzby
+//            POST /owner/feedback/delete   { ids }
+//            POST /owner/subscribe         { subscription }  (spätná väzba ako upozornenie)
+//            (prehliadač posiela SHA-256 hesla v hex, OWNER_KEY = SHA-256 z neho)
 // Pre Actions (Authorization: Bearer SEND_KEY):
 //            GET  /admin/state  → { vapid, sent, count }
 //            GET  /admin/subs?cursor=…  → { subs: [{ id, e, k, t }], cursor }
 //            POST /admin/sent   { ids }      (zapamätá odoslané upozornenia)
 //            POST /admin/remove { ids }      (zruší neplatné odbery)
+//            GET  /admin/feedback            → posledná spätná väzba (na upozornenie správcu)
 //
-// Väzby (nastaví scripts/push/deploy.mjs): SUBS (KV), SEND_KEY (secret),
-// ALLOWED_ORIGINS, VERSION.
+// Väzby (nastaví scripts/push/setup.mjs): SUBS (KV), SEND_KEY (secret),
+// OWNER_KEY (SHA-256 hesla správcu, secret), ALLOWED_ORIGINS, VERSION.
 
 export const TOPICS = ['odpad', 'podujatia', 'vystrahy', 'elektrina', 'obec', 'kostol', 'ovzdusie'];
 
@@ -32,7 +39,7 @@ export default {
     const cors = {
       'Access-Control-Allow-Origin': allowed.includes(origin) ? origin : (allowed[0] || '*'),
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
       'Access-Control-Max-Age': '86400',
       Vary: 'Origin',
     };
@@ -46,7 +53,7 @@ export default {
 
       if (p === '/config' && req.method === 'GET') {
         const vapid = await getVapid(env);
-        return json({ publicKey: vapid.publicKey, topics: TOPICS, version: env.VERSION || '' });
+        return json({ publicKey: vapid.publicKey, topics: TOPICS, feedback: !!env.OWNER_KEY, version: env.VERSION || '' });
       }
 
       if (p === '/subscribe' && req.method === 'POST') {
@@ -60,9 +67,10 @@ export default {
           return json({ ok: false, error: 'neplatný odber' }, 400);
         }
         const topics = [...new Set((Array.isArray(body.topics) ? body.topics : []).filter(t => TOPICS.includes(t)))];
-        const meta = { e: endpoint, k: { p256dh, auth }, t: topics };
-        if (JSON.stringify(meta).length > 1000) return json({ ok: false, error: 'príliš dlhá adresa' }, 400);
         const id = await idOf(endpoint);
+        const prev = (await env.SUBS.getWithMetadata(`s:${id}`)).metadata;
+        const meta = { e: endpoint, k: { p256dh, auth }, t: topics, ...(prev?.o ? { o: 1 } : {}) };
+        if (JSON.stringify(meta).length > 1000) return json({ ok: false, error: 'príliš dlhá adresa' }, 400);
         // celý odber je v metadátach — Actions ho tak dostane jedným list()
         await env.SUBS.put(`s:${id}`, String(Date.now()), { metadata: meta });
         return json({ ok: true, topics });
@@ -73,6 +81,47 @@ export default {
         const endpoint = String(body?.endpoint || '');
         if (endpoint) await env.SUBS.delete(`s:${await idOf(endpoint)}`);
         return json({ ok: true });
+      }
+
+      // --- spätná väzba od návštevníkov (bez IP adries, bez registrácie) ---
+      if (p === '/feedback' && req.method === 'POST') {
+        if (!env.OWNER_KEY) return json({ ok: false, error: 'spätná väzba nie je zapnutá' }, 503);
+        const b = (await readJson(req)) || {};
+        if (b.website) return json({ ok: true });            // pasca na roboty
+        const text = String(b.text || '').trim().slice(0, 2000);
+        const contact = String(b.contact || '').trim().slice(0, 200);
+        const kind = FEEDBACK_KINDS.includes(b.kind) ? b.kind : 'ine';
+        if (text.length < 3) return json({ ok: false, error: 'správa je prázdna' }, 400);
+        if (!(await rateOk(req, env))) return json({ ok: false, error: 'Príliš veľa správ, skús to neskôr.' }, 429);
+        const ts = Date.now();
+        // kľúč zoradený od najnovšej
+        const id = `${String(9e15 - ts).padStart(16, '0')}-${crypto.randomUUID().slice(0, 8)}`;
+        await env.SUBS.put(`f:${id}`, JSON.stringify({ kind, text, contact, ts, page: String(b.page || '').slice(0, 100) }),
+          { metadata: { kind, ts, preview: text.slice(0, 160) } });
+        return json({ ok: true });
+      }
+
+      if (p.startsWith('/owner/')) {
+        if (!(await ownerOk(req, env))) return json({ ok: false, error: 'nesprávne heslo' }, 401);
+        if (p === '/owner/feedback' && req.method === 'GET') {
+          const list = await env.SUBS.list({ prefix: 'f:', limit: 200 });
+          const items = await Promise.all(list.keys.map(async k => ({ id: k.name.slice(2), ...((await env.SUBS.get(k.name, 'json')) || {}) })));
+          return json({ ok: true, items });
+        }
+        if (p === '/owner/feedback/delete' && req.method === 'POST') {
+          const { ids = [] } = (await readJson(req)) || {};
+          const ok = ids.filter(id => /^[0-9]{16}-[0-9a-f]{8}$/.test(id)).slice(0, 200);
+          await Promise.all(ok.map(id => env.SUBS.delete(`f:${id}`)));
+          return json({ ok: true, removed: ok.length });
+        }
+        if (p === '/owner/subscribe' && req.method === 'POST') {
+          const { subscription } = (await readJson(req)) || {};
+          const id = await idOf(String(subscription?.endpoint || ''));
+          const cur = await env.SUBS.getWithMetadata(`s:${id}`);
+          if (!cur.metadata) return json({ ok: false, error: 'najprv zapni upozornenia' }, 400);
+          await env.SUBS.put(`s:${id}`, cur.value || String(Date.now()), { metadata: { ...cur.metadata, o: 1 } });
+          return json({ ok: true });
+        }
       }
 
       if (p.startsWith('/admin/')) {
@@ -100,6 +149,10 @@ export default {
           await env.SUBS.put('sent', JSON.stringify(sent));
           return json({ ok: true, size: Object.keys(sent).length });
         }
+        if (p === '/admin/feedback' && req.method === 'GET') {
+          const list = await env.SUBS.list({ prefix: 'f:', limit: 50 });
+          return json({ ok: true, items: list.keys.map(k => ({ id: k.name.slice(2), ...k.metadata })) });
+        }
         if (p === '/admin/remove' && req.method === 'POST') {
           const { ids = [] } = (await readJson(req)) || {};
           const ok = ids.filter(id => /^[0-9a-f]{40}$/.test(id)).slice(0, 500);
@@ -114,6 +167,41 @@ export default {
   },
 };
 
+export const FEEDBACK_KINDS = ['napad', 'chyba', 'udaje', 'ine'];
+
+// najviac 5 správ za hodinu z jednej adresy a 100 za deň spolu
+// (IP sa neukladá — len jej odtlačok s krátkou platnosťou)
+async function rateOk(req, env) {
+  const ip = req.headers.get('CF-Connecting-IP') || 'x';
+  const hour = new Date().toISOString().slice(0, 13);
+  const kIp = `rl:${(await idOf(`${ip}|${hour}`)).slice(0, 16)}`;
+  const kDay = `rd:${hour.slice(0, 10)}`;
+  const [a, d] = await Promise.all([env.SUBS.get(kIp), env.SUBS.get(kDay)]);
+  if (+a >= 5 || +d >= 100) return false;
+  await Promise.all([
+    env.SUBS.put(kIp, String(+a + 1), { expirationTtl: 3700 }),
+    env.SUBS.put(kDay, String(+d + 1), { expirationTtl: 2 * 86400 }),
+  ]);
+  return true;
+}
+
+async function ownerOk(req, env) {
+  if (!env.OWNER_KEY) return false;
+  const pass = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pass));
+  const got = [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('');
+  return safeEqual(got, env.OWNER_KEY);
+}
+
+async function safeEqual(got, want) {
+  if (!want || got.length !== want.length) return false;
+  const [a, b] = await Promise.all([got, want].map(s => crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))));
+  const x = new Uint8Array(a), y = new Uint8Array(b);
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
+  return diff === 0;
+}
+
 async function readJson(req) {
   const text = await req.text();
   if (text.length > 8000) throw new Error('príliš veľká požiadavka');
@@ -127,14 +215,7 @@ async function idOf(endpoint) {
 
 async function authorized(req, env) {
   const got = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-  const want = env.SEND_KEY || '';
-  if (!want || got.length !== want.length) return false;
-  // porovnanie v konštantnom čase
-  const [a, b] = await Promise.all([got, want].map(s => crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))));
-  const x = new Uint8Array(a), y = new Uint8Array(b);
-  let diff = 0;
-  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
-  return diff === 0;
+  return safeEqual(got, env.SEND_KEY || '');   // porovnanie v konštantnom čase
 }
 
 // VAPID kľúč (identita odosielateľa) — vytvorí sa raz pri prvom použití
