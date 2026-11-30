@@ -434,7 +434,7 @@ details[open] > .oh-head .oh-name::after { content: " ▴"; }
 /* ---------- nedostupné zdroje v jednom riadku ---------- */
 .card.is-unavailable { display: none; }
 body.show-unavailable .card.is-unavailable { display: block; }
-body:not(.show-unavailable) .theme:not(:has(.card:not(.is-unavailable):not([hidden]))) { display: none; }
+body:not(.show-unavailable) .theme:not(:has(.card:not(.is-unavailable):not([hidden]):not(.user-hidden))) { display: none; }
 .unavailable {
   margin: 0; padding: 8px 12px; font-size: 0.8rem; color: var(--text-secondary);
   border: 1px dashed var(--border); border-radius: 10px;
@@ -491,3 +491,55 @@ body:not(.show-unavailable) .theme:not(:has(.card:not(.is-unavailable):not([hidd
 .event-title { font-weight: 600; }
 .event-meta { font-size: 0.8rem; color: var(--text-secondary); }
 .event-note { font-size: 0.82rem; color: var(--text-primary); margin-top: 2px; }
+
+/* ---------- prispôsobenie: skryté panely ---------- */
+.user-hidden, .card.user-hidden, body.show-unavailable .card.user-hidden { display: none !important; }
+.card-head { position: relative; }
+.card-hide {
+  margin-left: auto; align-self: center; flex: none;
+  width: 26px; height: 26px; border-radius: 6px; border: 0; background: none;
+  color: var(--text-muted); font-size: 1.1rem; line-height: 1; cursor: pointer; opacity: 0.45;
+}
+.card-hide:hover, .card-hide:focus-visible { opacity: 1; background: var(--surface-2); color: var(--text-primary); }
+@media (hover: hover) { .card .card-hide { opacity: 0; } .card:hover .card-hide, .card-hide:focus-visible { opacity: 0.8; } }
+.card-head .card-status { margin-left: auto; }
+.card-head .card-status + .card-hide { margin-left: 0; }
+
+/* ---------- dialóg nastavení ---------- */
+.settings {
+  width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 0;
+  border: 1px solid var(--border); border-radius: 14px; background: var(--surface-1); color: var(--text-primary);
+}
+.settings::backdrop { background: rgb(0 0 0 / 0.4); }
+.settings-head {
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px 10px; background: var(--surface-1); border-bottom: 1px solid var(--border); margin: 0;
+}
+.settings-head h2 { margin: 0; font-size: 1.05rem; }
+.settings-close { border: 0; background: none; color: var(--text-secondary); font-size: 1.5rem; line-height: 1; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+.settings-close:hover { background: var(--surface-2); }
+.settings-sec { padding: 12px 18px; border-bottom: 1px solid var(--border); }
+.settings-sec h3 { margin: 0 0 8px; font-size: 0.9rem; }
+.set-group { margin-bottom: 10px; }
+.set-group h4 { margin: 6px 0 2px; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+.set-panels { columns: 2 200px; column-gap: 18px; }
+.set-group { break-inside: avoid; }
+.set-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0 14px; }
+.set-check { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; font-size: 0.88rem; cursor: pointer; }
+.set-check input { margin: 3px 0 0; accent-color: var(--accent); width: 16px; height: 16px; flex: none; }
+.set-check small { display: block; color: var(--text-muted); font-size: 0.75rem; }
+.set-note { margin: 0 0 8px; font-size: 0.85rem; color: var(--text-secondary); line-height: 1.45; }
+.set-note.is-on { color: var(--status-good); }
+.set-small { font-size: 0.75rem; color: var(--text-muted); }
+.set-feedback:empty { display: none; }
+.set-topics { margin-bottom: 10px; }
+.set-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 8px; }
+.set-foot { justify-content: flex-end; padding: 12px 18px 14px; margin: 0; position: sticky; bottom: 0; background: var(--surface-1); }
+.btn-primary, .btn-secondary {
+  height: 36px; padding: 0 14px; border-radius: 8px; font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+}
+.btn-primary { background: var(--accent); color: #fff; border: 0; }
+.btn-primary:hover { filter: brightness(1.08); }
+.btn-secondary { background: var(--surface-2); color: var(--text-primary); border: 1px solid var(--border); }
+.btn-primary:disabled, .btn-secondary:disabled { opacity: 0.6; cursor: progress; }
+.hidden-panels { margin-bottom: 8px; }

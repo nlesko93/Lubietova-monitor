@@ -12,6 +12,7 @@ import { initGallery } from './cards/gallery.js';
 import { initHours } from './cards/hours.js';
 import { initToday } from './cards/today.js';
 import { initEvents } from './cards/events.js';
+import { initPrefs } from './prefs.js';
 import {
   initNews, initObec, initAlerts, initContracts,
   initFinance, initDemo, initWebcams, initWaste, initElections,
@@ -82,6 +83,9 @@ document.querySelectorAll('main .theme').forEach(sec => {
   title.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
   if (collapsed.includes(sec.id)) setCollapsed(sec, true); else title.setAttribute('aria-expanded', 'true');
 });
+
+// --- skryté panely + nastavenia upozornení (prefs.js) ---
+initPrefs();
 
 // --- PWA: service worker + tlačidlo „Nainštalovať" ---
 if ('serviceWorker' in navigator) {

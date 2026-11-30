@@ -28,6 +28,7 @@
     <div class="clock" id="clock" aria-live="off">--:--:--</div>
     <div class="topbar-meta" id="topbar-sun">—</div>
     <button class="install-btn" id="install-btn" type="button" hidden>⬇ Inštalovať</button>
+    <button class="theme-toggle" id="settings-btn" type="button" title="Prispôsobiť stránku a upozornenia" aria-label="Nastavenia: panely a upozornenia">⚙</button>
     <button class="theme-toggle" id="theme-toggle" title="Prepnúť svetlý/tmavý režim" aria-label="Prepnúť tému">◐</button>
   </div>
 </header>
@@ -304,6 +305,7 @@
     </div>
   </section>
 
+  <p class="unavailable hidden-panels" id="hidden-panels" hidden></p>
   <p class="unavailable" id="unavailable" hidden></p>
 
 </main>
@@ -312,6 +314,30 @@
   <h2>Pridať na plochu</h2>
   <p id="install-help-text"></p>
   <form method="dialog"><button class="btn-link">Rozumiem</button></form>
+</dialog>
+
+<dialog class="settings" id="settings" aria-labelledby="settings-title">
+  <form method="dialog" class="settings-head">
+    <h2 id="settings-title">Prispôsobiť</h2>
+    <button class="settings-close" aria-label="Zavrieť">×</button>
+  </form>
+  <section class="settings-sec">
+    <h3>🔔 Upozornenia</h3>
+    <div id="settings-push"><p class="set-note">Načítavam…</p></div>
+  </section>
+  <section class="settings-sec">
+    <h3>Panely na stránke</h3>
+    <p class="set-note set-small">Nastavenie platí len na tomto zariadení. Panel skryješ aj krížikom × v jeho hlavičke.</p>
+    <div id="settings-panels" class="set-panels"></div>
+  </section>
+  <section class="settings-sec">
+    <h3>Dlaždice v páse „Dnes v obci"</h3>
+    <div id="settings-tiles" class="set-tiles"></div>
+  </section>
+  <form method="dialog" class="set-actions set-foot">
+    <button type="button" class="btn-secondary" id="settings-reset">Obnoviť pôvodné</button>
+    <button class="btn-primary">Hotovo</button>
+  </form>
 </dialog>
 
 <footer class="footer">

@@ -20,7 +20,7 @@ export async function initToday() {
   const set = (key, { icon, label, value, sub, href, tone }) => {
     let t = tiles.get(key);
     if (!t) {
-      t = el('a', { class: 'today-tile' });
+      t = el('a', { class: 'today-tile', 'data-key': key });
       tiles.set(key, t);
       // drž stabilné poradie bez ohľadu na to, ktorý zdroj dobehne prvý
       const after = ORDER.slice(ORDER.indexOf(key) + 1).map(k => tiles.get(k)).find(Boolean);

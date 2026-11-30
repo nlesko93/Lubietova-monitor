@@ -67,6 +67,37 @@ Akcie (Mikuláš, trhy, koncerty…) sa zadávajú ručne do [`events.json`](eve
 Karta ukazuje len nadchádzajúce podujatia (po skončení sa samy skryjú) a pás
 „Dnes v obci" upozorní na najbližšie, ak je do 14 dní.
 
+## Prispôsobenie a upozornenia
+
+Tlačidlo **⚙** v hlavičke otvorí nastavenia. Bez registrácie — všetko je anonymné:
+
+- **Panely a dlaždice** sa dajú skryť (aj krížikom × v hlavičke karty). Voľba sa
+  pamätá len v prehliadači na danom zariadení (`localStorage`).
+- **Push upozornenia** podľa tém: zber odpadu (večer pred vývozom), podujatia,
+  výstrahy SHMÚ, odstávky elektriny, úradná tabuľa a oznamy obce, farské oznamy,
+  zhoršené ovzdušie z vlastného snímača. Na iPhone fungujú len v aplikácii
+  pridanej na plochu (iOS 16.4+).
+
+Ako to funguje:
+
+```
+prehliadač ──odber (anonymná adresa + témy)──▶ Cloudflare Worker (worker/index.js, KV)
+GitHub Actions ──načíta odbery a VAPID kľúč──▶ zašifruje a pošle ──▶ push služba prehliadača
+```
+
+- `worker/index.js` — malá služba: uchováva odbery a VAPID kľúč, nič neposiela.
+- `scripts/push/setup.mjs` — v každom behu Actions overí, že služba beží v aktuálnej
+  verzii; ak nie, sama ju nasadí (KV úložisko, skript, workers.dev adresa) a adresu
+  zapíše do `data/push.json`.
+- `scripts/push/notify.mjs` — po nasadení stránky z dát zistí, čo je nové, a pošle
+  upozornenia (`webpush.mjs`, bez knižníc). Odoslané si pamätá Worker, nič nepríde
+  dvakrát. Hranica pre ovzdušie: `config.json → push.pm25Limit` (predvolene 50 µg/m³).
+
+**Zapnutie (raz):** na [dash.cloudflare.com](https://dash.cloudflare.com) založ
+bezplatný účet → *My Profile → API Tokens → Create Token* → šablóna
+**Edit Cloudflare Workers** (Account Resources: tvoj účet, Zone Resources: All zones)
+→ token ulož ako repo secret **`CLOUDFLARE_API_TOKEN`**. Zvyšok urobí najbližší beh Actions.
+
 ## Inštalácia ako aplikácia (PWA)
 
 Stránku si môžeš pridať na plochu telefónu alebo počítača ako aplikáciu:

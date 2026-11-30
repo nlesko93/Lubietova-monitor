@@ -3,10 +3,10 @@
 // cache" — aplikácia tak vždy ukáže najnovšie dáta a verziu, a bez
 // internetu aspoň posledný stav. Cudzie API (počasie, lietadlá…) sa
 // necachujú, idú priamo.
-const CACHE = 'lubietova-v4';
+const CACHE = 'lubietova-v5';
 const SHELL = [
   './', 'index.html', 'config.json', 'events.json', 'manifest.webmanifest',
-  'assets/css/style.css', 'assets/js/main.js', 'assets/js/util.js', 'assets/js/charts.js', 'assets/js/busdays.js',
+  'assets/css/style.css', 'assets/js/main.js', 'assets/js/prefs.js', 'assets/js/util.js', 'assets/js/charts.js', 'assets/js/busdays.js',
   'assets/js/cards/air.js', 'assets/js/cards/datacards.js', 'assets/js/cards/gallery.js',
   'assets/js/cards/hours.js', 'assets/js/cards/mapcard.js', 'assets/js/cards/planes.js',
   'assets/js/cards/quakes.js', 'assets/js/cards/sats.js', 'assets/js/cards/sky.js',
@@ -44,4 +44,27 @@ self.addEventListener('fetch', e => {
     }).catch(() => caches.match(key, { ignoreSearch: true })
       .then(hit => hit || (req.mode === 'navigate' ? caches.match('index.html') : Response.error()))),
   );
+});
+
+// --- push upozornenia (posiela ich GitHub Actions cez scripts/push/notify.mjs) ---
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data?.text() }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Ľubietová naživo', {
+    body: d.body || '',
+    icon: 'assets/icons/icon-192.png',
+    tag: d.tag || undefined,
+    data: { url: d.url || './' },
+  }));
+});
+
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL(e.notification.data?.url || './', self.registration.scope).href;
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const win = wins.find(w => w.url.startsWith(self.registration.scope));
+    if (win) { await win.focus(); return win.navigate(url).catch(() => {}); }
+    return self.clients.openWindow(url);
+  })());
 });

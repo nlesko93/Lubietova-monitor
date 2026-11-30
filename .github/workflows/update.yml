@@ -57,6 +57,12 @@ jobs:
             echo "- \`$f\` ok=$ok items=$n" >> "$GITHUB_STEP_SUMMARY"
           done
 
+      - name: Notifikácie — služba na Cloudflare
+        # bez secretu CLOUDFLARE_API_TOKEN len zapíše, že notifikácie sú vypnuté
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/push/setup.mjs
+
       - uses: actions/configure-pages@v5
         with:
           enablement: true
@@ -68,6 +74,11 @@ jobs:
       - name: Deploy na GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Notifikácie — odoslanie
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/push/notify.mjs
 
       - name: Overenie nasadenej stránky
         run: |
