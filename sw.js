@@ -3,7 +3,7 @@
 // cache" — aplikácia tak vždy ukáže najnovšie dáta a verziu, a bez
 // internetu aspoň posledný stav. Cudzie API (počasie, lietadlá…) sa
 // necachujú, idú priamo.
-const CACHE = 'lubietova-v6';
+const CACHE = 'lubietova-v7';
 const SHELL = [
   './', 'index.html', 'config.json', 'events.json', 'manifest.webmanifest',
   'assets/css/style.css', 'assets/js/main.js', 'assets/js/prefs.js', 'assets/js/feedback.js', 'assets/js/util.js', 'assets/js/charts.js', 'assets/js/busdays.js',

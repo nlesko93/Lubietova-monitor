@@ -1,6 +1,58 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#2f7d4f"/>
-  <circle cx="352" cy="176" r="56" fill="#e0a930"/>
-  <path d="M0 372 L132 232 L214 312 L300 214 L512 404 V512 H0 Z" fill="#cfe3c9"/>
-  <path d="M0 430 Q128 362 256 410 T512 400 V512 H0 Z" fill="#fffdf7"/>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4f93d2"/><stop offset="1" stop-color="#b9d8f0"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+    <rect y="400" width="512" height="112" fill="#5f9a3e"/>
+  <g transform="translate(256 256) scale(0.78) translate(-256 -256)">
+
+  <!-- oblaky -->
+  <g fill="#fff" opacity="0.85">
+    <ellipse cx="92" cy="150" rx="62" ry="22"/><ellipse cx="128" cy="134" rx="36" ry="24"/>
+    <ellipse cx="420" cy="196" rx="66" ry="20"/><ellipse cx="392" cy="182" rx="32" ry="20"/>
+  </g>
+  <!-- komíny -->
+  <g fill="#b9533f"><rect x="118" y="236" width="18" height="34"/><rect x="380" y="236" width="18" height="34"/><rect x="420" y="246" width="16" height="26"/></g>
+  <g fill="#7a3426"><rect x="115" y="232" width="24" height="7"/><rect x="377" y="232" width="24" height="7"/><rect x="417" y="242" width="22" height="7"/></g>
+  <!-- strecha -->
+  <path d="M30 312 L482 312 L426 252 L86 252 Z" fill="#c8473a"/>
+  <path d="M30 312 L482 312 L476 304 L36 304 Z" fill="#a5372c"/>
+  <!-- budova -->
+  <rect x="42" y="312" width="428" height="140" fill="#fbf9f3"/>
+  <rect x="42" y="312" width="428" height="8" fill="#e4ded0"/>
+  <g fill="#a8794a">
+    <rect x="42" y="320" width="12" height="132"/><rect x="458" y="320" width="12" height="132"/>
+    <rect x="138" y="320" width="10" height="132"/><rect x="364" y="320" width="10" height="132"/>
+  </g>
+  <!-- okná -->
+  <g fill="#38403f">
+    <path d="M78 400 V356 a17 17 0 0 1 34 0 V400 Z"/>
+    <path d="M164 400 V356 a17 17 0 0 1 34 0 V400 Z"/>
+    <path d="M314 400 V356 a17 17 0 0 1 34 0 V400 Z"/>
+    <path d="M400 400 V356 a17 17 0 0 1 34 0 V400 Z"/>
+  </g>
+  <!-- vstup -->
+  <path d="M222 452 V404 a34 34 0 0 1 68 0 V452 Z" fill="#a8794a"/>
+  <path d="M232 452 V406 a24 24 0 0 1 48 0 V452 Z" fill="#3b3228"/>
+  <!-- veža -->
+  <path d="M214 312 V282 L256 262 L298 282 V312 Z" fill="#fbf9f3"/>
+  <rect x="226" y="132" width="60" height="150" fill="#fbf9f3"/>
+  <rect x="226" y="132" width="60" height="150" fill="none" stroke="#e4ded0" stroke-width="3"/>
+  <circle cx="256" cy="176" r="21" fill="#fff" stroke="#2f3438" stroke-width="5"/>
+  <path d="M256 176 V162 M256 176 L266 182" stroke="#2f3438" stroke-width="4" stroke-linecap="round"/>
+  <path d="M244 262 V230 a12 12 0 0 1 24 0 V262 Z" fill="#38403f"/>
+  <!-- strieška veže, lucerna, ihlan -->
+  <path d="M216 134 L296 134 L278 108 L234 108 Z" fill="#2f3438"/>
+  <rect x="242" y="84" width="28" height="24" fill="#fbf9f3"/>
+  <rect x="251" y="89" width="10" height="15" rx="5" fill="#38403f"/>
+  <path d="M236 86 L276 86 L256 26 Z" fill="#2f3438"/>
+  <path d="M256 26 V8" stroke="#2f3438" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="256" cy="12" r="4" fill="#d8a232"/>
+  <!-- tráva, chodník, stromy -->
+  <rect x="0" y="448" width="512" height="64" fill="#5f9a3e"/>
+  <path d="M232 448 L280 448 L320 512 L192 512 Z" fill="#e7e1d3"/>
+  <g fill="#4d8a33"><circle cx="44" cy="420" r="38"/><circle cx="470" cy="420" r="38"/><circle cx="92" cy="440" r="24"/><circle cx="424" cy="440" r="24"/></g>
+  </g>
 </svg>
