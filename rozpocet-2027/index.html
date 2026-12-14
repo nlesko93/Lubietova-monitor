@@ -116,6 +116,11 @@ button.lb-row[aria-pressed='true'] { background: var(--color-bg); box-shadow: in
 .lb-count { color: var(--color-fg-muted); font-size: 13px; padding: 4px 0; }
 .lb-sim { margin: var(--cds-gap-md) 0 0; }
 .lb-sim a { display: inline-block; font-weight: var(--cds-font-weight-medium); color: var(--color-bg); background: var(--color-fg); padding: 9px 14px; border-radius: var(--cds-radius); text-decoration: none; }
+.lb-cmp { margin: var(--cds-gap-sm) 0; padding-left: 20px; line-height: 1.55; }
+.lb-cmp li { margin-bottom: 6px; }
+#porovnanie .lb-h3 { margin-top: var(--cds-gap-lg); }
+#porovnanie p.lb-q { color: var(--color-fg-muted); font-style: italic; }
+#porovnanie .lb-table tbody td:first-child { padding-right: 12px; }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 </head>
@@ -235,6 +240,60 @@ button.lb-row[aria-pressed='true'] { background: var(--color-bg); box-shadow: in
     <div class='lb-legend'><span><i class='lb-sw' data-c='m'></i>Upravený 2026</span><span><i class='lb-sw' data-c='1'></i>Návrh 2027</span></div>
   </section>
 
+  <section class='lb-card' id='porovnanie'>
+    <h2 class='lb-h2'>Porovnanie s podobnými obcami</h2>
+    <p class='lb-hint'>Ľubietová v porovnaní s 30 obcami s 1 000 až 1 750 obyvateľmi a vlastnou školou z okresov Banská Bystrica, Brezno, Zvolen, Detva, Krupina, Banská Štiavnica, Žarnovica a Žiar nad Hronom. Ide o skutočné hospodárenie, nie o rozpočty. Obce účtujú rovnaké veci rôzne a líšia sa aj veľkosťou školy, preto je porovnanie len orientačné.</p>
+    <div class='lb-tablewrap'>
+      <table class='lb-table'>
+        <thead>
+          <tr><th>Na obyvateľa, priemer rokov 2024 a 2025</th><th class='lb-num'>Ľubietová</th><th class='lb-num'>Medián</th><th class='lb-num'>Poradie</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Daň z nehnuteľností</td><td class='lb-num'><strong>38 €</strong></td><td class='lb-num'>53 €</td><td class='lb-num'>22.</td></tr>
+          <tr><td>Príjmy z prenájmu a majetku (hlavne lesy)</td><td class='lb-num'><strong>114 €</strong></td><td class='lb-num'>34 €</td><td class='lb-num'>2.</td></tr>
+          <tr><td>Investície</td><td class='lb-num'><strong>221 €</strong></td><td class='lb-num'>152 €</td><td class='lb-num'>11.</td></tr>
+          <tr><td>Obecný úrad a správa (bez pôžičiek firmám)</td><td class='lb-num'><strong>306 €</strong></td><td class='lb-num'>255 €</td><td class='lb-num'>11.</td></tr>
+          <tr><td>Náklady na odpad</td><td class='lb-num'><strong>39 €</strong></td><td class='lb-num'>44 €</td><td class='lb-num'>21.</td></tr>
+          <tr><td>Čistenie odpadových vôd (ČOV)</td><td class='lb-num'><strong>90 €</strong></td><td class='lb-num'>28 €</td><td class='lb-num'>2. z 20*</td></tr>
+          <tr><td>Služby pre seniorov (obedy, opatrovanie)</td><td class='lb-num'><strong>40 €</strong></td><td class='lb-num'>4 €</td><td class='lb-num'>3. z 27*</td></tr>
+          <tr><td>Peniaze na účtoch na konci roka 2025</td><td class='lb-num'><strong>498 €</strong></td><td class='lb-num'>388 €</td><td class='lb-num'>10.</td></tr>
+        </tbody>
+        <thead>
+          <tr><th>Ďalšie ukazovatele</th><th class='lb-num'>Ľubietová</th><th class='lb-num'>Medián</th><th class='lb-num'>Poradie</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Podiel investícií na príjmoch (2025)</td><td class='lb-num'><strong>13,9 %</strong></td><td class='lb-num'>6,1 %</td><td class='lb-num'>5.</td></tr>
+          <tr><td>Dlh v pomere k bežným príjmom (2025)</td><td class='lb-num'><strong>4,1 %</strong></td><td class='lb-num'>4,0 %</td><td class='lb-num'>15.</td></tr>
+          <tr><td>Pôžičky vlastným firmám spolu za 2024–2025</td><td class='lb-num'><strong>270 000 €</strong></td><td class='lb-num'>0 €</td><td class='lb-num'>1.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class='lb-hint'>Poradie je od najvyššej hodnoty spomedzi 31 obcí. * Porovnané len s obcami, ktoré na danú oblasť niečo minuli. Na obecný úrad ukazuje INEKO 499 € na obyvateľa, sú v tom však aj pôžičky obecným firmám (230 000 € v roku 2025 a 40 000 € v roku 2024). Bez nich je to 306 €.</p>
+
+    <h3 class='lb-h3'>Obecné firmy</h3>
+    <div class='lb-tablewrap'>
+      <table class='lb-table'>
+        <thead>
+          <tr><th>Výsledok hospodárenia po zdanení</th><th class='lb-num'>2023</th><th class='lb-num'>2024</th><th class='lb-num'>2025</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Obecná píla Ľubietová</td><td class='lb-num'>−92 199 €</td><td class='lb-num'>−84 728 €</td><td class='lb-num'><strong>−135 853 €</strong></td></tr>
+          <tr><td>Obecné lesy Ľubietová</td><td class='lb-num'>115 €</td><td class='lb-num'>−87 021 €</td><td class='lb-num'>53 491 €</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class='lb-hint'>Vlastné imanie píly kleslo za rok 2025 zo 171 436 € na 33 625 €, jej záväzky sú 380 742 €. Pre porovnanie, v roku 2025: lesná firma Banskej Belej mala zisk 13 000 €, lesný podnik obce Poniky stratu 165 000 € a sociálny podnik obce Budča (voda a odpad) zisk 21 300 € (rozdiel výnosov a nákladov podľa INEKO).</p>
+
+    <h3 class='lb-h3'>Čo z porovnania vyplýva</h3>
+    <ul class='lb-cmp'>
+      <li><strong>Dobré:</strong> obec investuje viac ako väčšina podobných obcí, má nízky dlh a dosť peňazí na účtoch. INEKO hodnotí jej finančné zdravie 5,3 zo 6 („výborné“). Odpad je lacnejší ako inde a poplatok ho pokryje.</li>
+      <li><strong>Slabšie:</strong> z dane z nehnuteľností vyberá menej ako väčšina podobných obcí. Na úrovni mediánu by to bolo zhruba o 19 000 € ročne viac. Výška však závisí aj od toho, koľko je v obci firiem a veľkých stavieb.</li>
+      <li><strong>Riziko:</strong> píla tri roky po sebe prerába a ďalšia podobná strata by zjedla celé jej vlastné imanie. Obec jej požičala 120 000 €. Po zlúčení prejdú straty a dlhy píly na Obecné lesy, ktoré obci platia nájom 123 000 € ročne, najväčší vlastný príjem obce.</li>
+      <li><strong>Riziko:</strong> čistiareň stojí obec trikrát viac na obyvateľa ako medián, stočné pokryje len časť nákladov.</li>
+    </ul>
+    <p class='lb-q'>Aký je plán, aby zlúčená firma bola v zisku a vrátila obci 120 000 €? Neohrozí zlúčenie nájom za lesy?</p>
+  </section>
+
   <section class='lb-card lb-pozor' id='co-si-vsimnut'>
     <h2 class='lb-h2'>Čo si všimnúť</h2>
     <p class='lb-hint'>Najdôležitejšie zistenia z návrhu aj s otázkami, ktoré sa oplatí položiť na zastupiteľstve.</p>
@@ -306,6 +365,7 @@ button.lb-row[aria-pressed='true'] { background: var(--color-bg); box-shadow: in
       <li>Návrh na roky 2028 a 2029 je vo všetkých položkách rovnaký ako na rok 2027.</li>
       <li>Oblasti výdavkov sú zoskupené podľa funkčnej klasifikácie. Školstvo zahŕňa rozpočtovú organizáciu (ZŠ, MŠ, školský klub, školská jedáleň).</li>
       <li>Rozpis podľa oblastí za upravený rozpočet 2026 je zo súčtov riadkov; suma za obecný úrad je dopočítaná z celkového súčtu obce.</li>
+      <li>Porovnanie s podobnými obcami: Ministerstvo financií SR (výsledky hospodárenia obcí 2024 a 2025) a portál hospodarenieobci.sk inštitútu INEKO, stav k decembru 2026.</li>
       <li>Údaje o obecných firmách sú zo zmlúv zverejnených na webe obce: nájomná zmluva s Obecnými lesmi 1/2020, zmluvy o návratnej finančnej výpomoci 25/2024, 10/2025, 15/2025, 16/2025 a ich dodatky.</li>
       <li>Niektoré príjmy sú viazané na konkrétne výdavky: peniaze od štátu na školstvo, stočné, stravné a poplatky v škole. Obec ich nemôže voľne použiť na iné účely.</li>
     </ul>
