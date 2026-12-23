@@ -27,16 +27,18 @@ const ELECTIONS = [
   // komunálne 2022 sú statické v config.json (electionsStatic).
 ];
 
-// Výsledky volieb sa už nemenia → zo ŠÚ SR sa ťahajú najviac raz za 30 dní
-// (medzitým sa preberá kópia z nasadenej stránky, bez volania zdroja).
-export const fetchElections = () => cached('elections', 24 * 30, 2, load, prev => WANTED.every(k => (prev.items || []).some(x => x.key === k)));
+// Výsledky volieb sa už nemenia → každé sa stiahnu len raz. Čo je
+// v config.json alebo už na nasadenej stránke, sa znova nesťahuje.
+export const fetchElections = () => cached('elections', Infinity, 2, load, prev => WANTED.every(k => (prev.items || []).some(x => x.key === k)));
 // Čo je už natrvalo v config.json (electionsStatic), sa vôbec nesťahuje.
 const STATIC = new Set((CONFIG.electionsStatic || []).map(e => e.key));
 const WANTED = ['komunalne2026', ...ELECTIONS.map(e => e.key)].filter(k => !STATIC.has(k));
 
 async function load() {
-  const items = [];
-  for (const elec of ELECTIONS.filter(e => WANTED.includes(e.key))) {
+  const prev = await deployedData('elections');
+  const items = (prev?.items || []).filter(x => WANTED.includes(x.key));
+  const missing = WANTED.filter(k => !items.some(x => x.key === k));
+  for (const elec of ELECTIONS.filter(e => missing.includes(e.key))) {
     const urls = [...(elec.zips || []), ...(elec.csvs || [])];
     // záloha: ten istý oficiálny súbor uložený vo webovom archíve
     for (const url of [...urls, ...urls.map(u => `https://web.archive.org/web/2025id_/${u}`)]) {
@@ -52,15 +54,11 @@ async function load() {
   }
   // komunálne voľby 2026 (starosta + poslanci) — ako prvé, sú pre obec najdôležitejšie
   try {
-    const oso = WANTED.includes('komunalne2026') ? await fetchOso2026() : null;
+    const oso = missing.includes('komunalne2026') ? await fetchOso2026() : null;
     if (oso) items.unshift(oso);
   } catch (e) {
     console.log(`  elections komunalne2026: ${reason(e)}`);
   }
-  // Výsledky sa už nemenia: čo sa teraz nenačítalo, preberie sa z nasadenej
-  // stránky, aby výpadok zdroja nikdy neprepísal dobré dáta prázdnymi.
-  const prev = await deployedData('elections');
-  for (const old of prev?.items || []) if (!items.some(x => x.key === old.key)) items.push(old);
   if (!items.length && WANTED.length) throw new Error('voľby: žiadny zdroj nie je dostupný');
   items.sort((a, b) => WANTED.indexOf(a.key) - WANTED.indexOf(b.key));
   // úplný výpis (verejné údaje), aby sa dali natrvalo uložiť do config.json

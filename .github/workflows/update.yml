@@ -48,10 +48,6 @@ jobs:
           AIRGRADIENT_TOKEN: ${{ secrets.AIRGRADIENT_TOKEN }}
         run: node scripts/fetch/all.mjs
 
-      - name: Sonda — schválený rozpočet (dočasné)
-        continue-on-error: true
-        run: node scripts/probe-budget.mjs
-
       - name: Zhrnutie dát
         run: |
           echo "## Stav zdrojov" >> "$GITHUB_STEP_SUMMARY"
