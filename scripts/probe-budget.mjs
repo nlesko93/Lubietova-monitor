@@ -6,13 +6,13 @@ const ua = { headers: { 'user-agent': 'LubietovaMonitor/1.0' }, signal: AbortSig
 const html = await (await fetch(P, ua)).text();
 const links = [...html.matchAll(/href="([^"]*download[^"]*|[^"]*\.pdf[^"]*)"/gi)].map(m => m[1].replace(/&amp;/g, '&'));
 console.log('odkazy', JSON.stringify([...new Set(links)]));
-for (const [i, l] of [...new Set(links)].slice(0, 4).entries()) {
+for (const [i, l] of [...new Set(links)].slice(0, 1).entries()) {
   try {
     const r = await fetch(new URL(l, B), ua);
     const f = `/tmp/rozpocet-${i}.pdf`;
     writeFileSync(f, Buffer.from(await r.arrayBuffer()));
     const t = execFileSync('pdftotext', ['-layout', f, '-'], { encoding: 'utf8', maxBuffer: 2e7 });
     console.log(`=== ${i} ${l} (${t.length} znakov)`);
-    console.log(t.slice(0, 90000));
+    console.log(t.slice(86000).replace(/ {3,}/g, "  "));
   } catch (e) { console.log(i, l, e.message); }
 }
