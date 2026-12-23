@@ -73,7 +73,7 @@ Tlačidlo **⚙** v hlavičke otvorí nastavenia. Bez registrácie — všetko j
 
 - **Panely a dlaždice** sa dajú skryť (aj krížikom × v hlavičke karty). Voľba sa
   pamätá len v prehliadači na danom zariadení (`localStorage`).
-- **Push upozornenia** podľa tém: zber odpadu (deň pred vývozom, 12–22 h), podujatia,
+- **Push upozornenia** podľa tém: zber odpadu (deň pred vývozom od 17 h; bez spúšťača už od 12 h), podujatia,
   výstrahy SHMÚ, odstávky elektriny, úradná tabuľa a oznamy obce, farské oznamy,
   zhoršené ovzdušie z vlastného snímača. Na iPhone fungujú len v aplikácii
   pridanej na plochu (iOS 16.4+).
@@ -145,22 +145,19 @@ naplánované behy pri vyťažení odkladá alebo vynecháva — v praxi beží 
 (typicky raz za 6–7 h, namerané v decembri 2026). Stránka preto v páse „Dnes v obci" ukazuje, kedy
 prebehla posledná aktualizácia.
 
-**Spoľahlivé hodinové obnovovanie** sa dá zabezpečiť externým spúšťačom,
-ktorý zavolá `workflow_dispatch`:
+**Spoľahlivé hodinové obnovovanie** robí služba na Cloudflare (`worker/index.js →
+scheduled`): každých 30 minút pozrie na `data/_meta.json` a ak sú dáta staršie než
+50 minút, spustí tento workflow. Plánované behy GitHubu ostávajú ako záloha.
 
-1. Na GitHube vytvor *fine-grained personal access token* len pre tento
-   repozitár s oprávnením **Actions: Read and write**.
-2. V bezplatnej službe typu [cron-job.org](https://cron-job.org/) nastav
-   každých 30–60 minút požiadavku:
+Zapnutie (raz):
 
-   ```
-   POST https://api.github.com/repos/nlesko93/Lubietova-monitor/actions/workflows/update.yml/dispatches
-   Authorization: Bearer <token>
-   Accept: application/vnd.github+json
-   Content-Type: application/json
+1. Na GitHube vytvor *fine-grained personal access token* **len pre tento repozitár**
+   s jediným oprávnením **Actions: Read and write**.
+2. Ulož ho ako repo secret **`TRIGGER_TOKEN`**. Najbližší beh ho odovzdá službe na
+   Cloudflare (tam je uložený ako secret).
 
-   {"ref":"claude/lubietova-osint-dashboard-reycfe"}
-   ```
+Keď GitHub token odmietne (napr. vyprší), správca dostane raz za týždeň upozornenie
+na zariadenie, kde má zapnuté upozornenia správcu.
 
 Token nikdy neukladaj do repozitára.
 

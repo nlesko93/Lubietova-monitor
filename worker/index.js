@@ -16,14 +16,19 @@
 //            POST /owner/subscribe         { subscription }  (spätná väzba ako upozornenie)
 //            (prehliadač posiela SHA-256 hesla v hex, OWNER_KEY = SHA-256 z neho)
 // Pre Actions (Authorization: Bearer SEND_KEY):
-//            GET  /admin/state  → { vapid, sent, count }
+//            GET  /admin/state  → { vapid, sent, trigger }
 //            GET  /admin/subs?cursor=…  → { subs: [{ id, e, k, t }], cursor }
 //            POST /admin/sent   { ids }      (zapamätá odoslané upozornenia)
 //            POST /admin/remove { ids }      (zruší neplatné odbery)
 //            GET  /admin/feedback            → posledná spätná väzba (na upozornenie správcu)
 //
+// Časovač (Cron Trigger, každých 30 min): ak sú dáta na stránke staršie než
+// asi hodina, spustí na GitHube aktualizáciu (workflow_dispatch). Plánované
+// behy samotného GitHubu sú len záloha, chodia veľmi nepravidelne.
+//
 // Väzby (nastaví scripts/push/setup.mjs): SUBS (KV), SEND_KEY (secret),
-// OWNER_KEY (SHA-256 hesla správcu, secret), ALLOWED_ORIGINS, VERSION.
+// OWNER_KEY (SHA-256 hesla správcu, secret), ALLOWED_ORIGINS, VERSION,
+// SITE, GH_REPO, GH_REF, GH_TOKEN (secret, len právo spúšťať Actions).
 
 export const TOPICS = ['odpad', 'podujatia', 'vystrahy', 'elektrina', 'obec', 'kostol', 'ovzdusie'];
 
@@ -31,7 +36,39 @@ export const TOPICS = ['odpad', 'podujatia', 'vystrahy', 'elektrina', 'obec', 'k
 const PUSH_HOST = /^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)$/i;
 const B64URL = /^[A-Za-z0-9_-]+={0,2}$/;
 
+const REFRESH_AFTER_MIN = 50;
+
+// Vráti 'off' | 'fresh' | 'ok' | 'error'; výsledok pokusu si zapamätá pre Actions.
+export async function refreshIfStale(env, now = Date.now()) {
+  if (!env.GH_TOKEN || !env.GH_REPO || !env.GH_REF) return 'off';
+  try {
+    const r = await fetch(`${env.SITE}data/_meta.json?t=${now}`, { signal: AbortSignal.timeout(10000) });
+    const ageMin = r.ok ? (now - Date.parse((await r.json()).updated)) / 60e3 : Infinity;
+    if (ageMin < REFRESH_AFTER_MIN) return 'fresh';
+  } catch { /* stránka neodpovedá → radšej obnoviť */ }
+  let status = 0;
+  try {
+    const r = await fetch(`https://api.github.com/repos/${env.GH_REPO}/actions/workflows/update.yml/dispatches`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.GH_TOKEN}`, Accept: 'application/vnd.github+json',
+        'Content-Type': 'application/json', 'User-Agent': 'lubietova-monitor',
+      },
+      body: JSON.stringify({ ref: env.GH_REF }),
+      signal: AbortSignal.timeout(15000),
+    });
+    status = r.status;
+  } catch { /* status 0 = GitHub neodpovedal */ }
+  const ok = status >= 200 && status < 300;
+  await env.SUBS.put('trigger', JSON.stringify({ t: now, ok, status }));
+  return ok ? 'ok' : 'error';
+}
+
 export default {
+  async scheduled(controller, env) {
+    console.log('obnova dát:', await refreshIfStale(env));
+  },
+
   async fetch(req, env) {
     const url = new URL(req.url);
     const origin = req.headers.get('Origin') || '';
@@ -128,8 +165,8 @@ export default {
         if (!(await authorized(req, env))) return json({ ok: false, error: 'unauthorized' }, 401);
 
         if (p === '/admin/state' && req.method === 'GET') {
-          const [vapid, sent] = await Promise.all([getVapid(env, true), env.SUBS.get('sent', 'json')]);
-          return json({ ok: true, vapid, sent: sent || {} });
+          const [vapid, sent, trigger] = await Promise.all([getVapid(env, true), env.SUBS.get('sent', 'json'), env.SUBS.get('trigger', 'json')]);
+          return json({ ok: true, vapid, sent: sent || {}, trigger: env.GH_TOKEN ? trigger : null });
         }
         if (p === '/admin/subs' && req.method === 'GET') {
           const list = await env.SUBS.list({ prefix: 's:', cursor: url.searchParams.get('cursor') || undefined });

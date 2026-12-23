@@ -8,6 +8,7 @@ import { writeResult, reuseDeployed, CONFIG, ROOT } from '../fetch/lib.mjs';
 import { cf, token, sendKey, accountId, workersSubdomain, workerUrl, SCRIPT, KV_TITLE } from './cf.mjs';
 
 const COMPAT_DATE = '2025-09-01';
+const CRONS = ['17,47 * * * *'];   // spúšťač obnovy dát (worker → scheduled)
 
 async function main() {
   if (!token()) {
@@ -24,7 +25,11 @@ async function main() {
   const sha = x => crypto.createHash('sha256').update(x).digest('hex');
   const ownerKey = pass ? sha(sha(pass)) : '';
   if (!pass) console.log('  push: secret ADMIN_PASSWORD nie je nastavený — formulár spätnej väzby bude skrytý');
-  const version = crypto.createHash('sha256').update(`${source}|${origins}|${sendKey()}|${ownerKey}|${COMPAT_DATE}`).digest('hex').slice(0, 12);
+  // spúšťač: token s právom spúšťať Actions (repo secret TRIGGER_TOKEN)
+  const ghToken = (process.env.TRIGGER_TOKEN || '').trim();
+  const gh = { repo: process.env.GITHUB_REPOSITORY || '', ref: process.env.GITHUB_REF_NAME || '' };
+  console.log(ghToken ? '  push: spúšťač obnovy je zapnutý' : '  push: secret TRIGGER_TOKEN nie je nastavený — pravidelné spúšťanie je vypnuté');
+  const version = crypto.createHash('sha256').update(`${source}|${origins}|${sendKey()}|${ownerKey}|${COMPAT_DATE}|${site.href}|${gh.repo}|${gh.ref}|${sha(ghToken)}`).digest('hex').slice(0, 12);
 
   const acc = await accountId();
   const sub = await workersSubdomain(acc, true);
@@ -56,6 +61,10 @@ async function main() {
         { type: 'secret_text', name: 'SEND_KEY', text: sendKey() },
         { type: 'plain_text', name: 'ALLOWED_ORIGINS', text: origins },
         { type: 'plain_text', name: 'VERSION', text: version },
+        { type: 'plain_text', name: 'SITE', text: site.href },
+        { type: 'plain_text', name: 'GH_REPO', text: gh.repo },
+        { type: 'plain_text', name: 'GH_REF', text: gh.ref },
+        ...(ghToken ? [{ type: 'secret_text', name: 'GH_TOKEN', text: ghToken }] : []),
         ...(ownerKey ? [{ type: 'secret_text', name: 'OWNER_KEY', text: ownerKey }] : []),
       ],
     };
@@ -77,6 +86,16 @@ async function main() {
     console.log(current?.version === version ? '  push: služba odpovedá ✓' : '  push: služba zatiaľ neodpovedá (DNS novej subdomény môže trvať pár minút)');
   }
   await writeResult('push', { enabled: true, url, feedback: !!ownerKey });
+
+  // časovač; jeho chyba nesmie vypnúť notifikácie
+  try {
+    const path = `/accounts/${acc}/workers/scripts/${SCRIPT}/schedules`;
+    const have = ((await cf(path))?.schedules || []).map(s => s.cron);
+    if (have.join() !== CRONS.join()) {
+      await cf(path, { method: 'PUT', body: CRONS.map(cron => ({ cron })) });
+      console.log(`  push: časovač nastavený (${CRONS.join(', ')})`);
+    } else console.log(`  push: časovač beží (${have.join(', ')})`);
+  } catch (e) { console.error(`  push: časovač sa nepodarilo nastaviť — ${e.message}`); }
 }
 
 try {

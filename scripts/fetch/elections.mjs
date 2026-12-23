@@ -38,6 +38,10 @@ async function load() {
   const prev = await deployedData('elections');
   const items = (prev?.items || []).filter(x => WANTED.includes(x.key));
   const missing = WANTED.filter(k => !items.some(x => x.key === k));
+  // pri hodinovom spúšťaní nezaťažuj nedostupný zdroj, stačí raz za 6 h
+  if (missing.length && process.env.GITHUB_EVENT_NAME === 'workflow_dispatch' && process.env.NO_CACHE !== '1' && new Date().getUTCHours() % 6) {
+    throw new Error(`voľby: čaká sa na ďalší pokus (chýba ${missing.join(', ')})`);
+  }
   for (const elec of ELECTIONS.filter(e => missing.includes(e.key))) {
     const urls = [...(elec.zips || []), ...(elec.csvs || [])];
     // záloha: ten istý oficiálny súbor uložený vo webovom archíve

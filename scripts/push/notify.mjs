@@ -32,12 +32,13 @@ const cut = (s, n) => (s = String(s || '').replace(/\s+/g, ' ').trim()).length >
 
 // --- kandidáti na upozornenie -------------------------------------------
 // kind 'news' = novinka (pri prvom behu sa len zapamätá), 'timed' = pripomienka
-export async function candidates(now = new Date()) {
+// reliable = Cloudflare spúšťa obnovu každú hodinu, stačí pripomenúť podvečer
+export async function candidates(now = new Date(), { reliable = false } = {}) {
   const { date: today, hour } = localParts(now);
   const tomorrow = addDays(today, 1);
-  // Od obeda: GitHub spúšťa behy nepravidelne (aj po 6–7 h), užšie večerné
-  // okno by väčšinu dní nezachytil. Nič sa nepošle dvakrát.
-  const dayBefore = hour >= 12 && hour < 22;
+  // Bez spúšťača chodia behy nepravidelne (aj po 6–7 h), preto už od obeda;
+  // užšie večerné okno by veľa dní nezachytilo. Nič sa nepošle dvakrát.
+  const dayBefore = hour >= (reliable ? 17 : 12) && hour < 22;
   const night = hour < 7 || hour >= 21;
   const out = [];
   const add = n => out.push({ urgency: 'normal', ...n });
@@ -170,8 +171,16 @@ async function api(base, path, opts = {}) {
 async function main() {
   const push = await readData('push');
   if (!token() || !push?.enabled || !push.url) { console.log('notifikácie: nie sú nastavené — preskakujem'); return; }
-  const all = await candidates();
   const state = await api(push.url, '/admin/state');
+  const trig = state.trigger;
+  const reliable = !!trig?.ok && Date.now() - trig.t < 3 * 3600e3;
+  console.log(`spúšťač obnovy: ${trig ? `${trig.ok ? 'OK' : `CHYBA HTTP ${trig.status}`}, posledný pokus ${new Date(trig.t).toISOString()}` : 'zatiaľ nespustil nič'}`);
+  const all = await candidates(new Date(), { reliable });
+  // token odmietnutý (vypršal alebo mu chýba právo) → raz za týždeň upozorni správcu
+  if (trig && [401, 403, 404].includes(trig.status)) {
+    all.push({ id: `spustac:${Math.floor(Date.now() / (7 * 86400e3))}`, topic: 'spustac', owner: true, kind: 'timed',
+      title: '🔑 Pravidelná obnova dát nefunguje', body: `GitHub odmietol token TRIGGER_TOKEN (HTTP ${trig.status}). Zrejme vypršal, treba vytvoriť nový.`, url: '#spravca', urgency: 'normal' });
+  }
   // 💬 spätná väzba — upozornenie len pre zariadenia správcu
   if (push.feedback) {
     const kinds = { napad: 'nápad', chyba: 'chyba', udaje: 'údaje', ine: 'správa' };
