@@ -5,6 +5,7 @@
 // otvorí cez odkaz #spravca s heslom (repo secret ADMIN_PASSWORD) a môže si
 // zapnúť upozornenie na každú novú správu.
 import { el, loadData } from './util.js';
+import { barChart } from './charts.js';
 
 const OWNER = 'lubietova.owner';
 const KINDS = [['napad', '💡 Nápad / návrh'], ['chyba', '🐞 Niečo nefunguje'], ['udaje', '📊 Chýbajúce alebo nesprávne údaje'], ['ine', '💬 Iné']];
@@ -62,6 +63,53 @@ async function submitFeedback(e) {
 }
 
 // --- prehľad pre správcu ---------------------------------------------------
+// Návštevnosť: počet zariadení za deň / mesiac (anonymné súčty z Workera).
+async function renderStats(box, key) {
+  const { stats } = await service();
+  if (!stats) return;
+  let d;
+  try { d = await call('/owner/stats', { owner: key }); }
+  catch (err) { box.appendChild(el('p', { class: 'set-note', text: `Návštevnosť sa nepodarilo načítať (${err.message}).` })); return; }
+  const zero = { app: 0, web: 0 };
+  const day = d.days.find(x => x.k === d.today) || zero;
+  const month = d.months.find(x => x.k === d.today.slice(0, 7)) || zero;
+  const tile = (label, value, sub) => el('div', { class: 'tile' }, [
+    el('div', { class: 'label', text: label }), el('div', { class: 'value', text: String(value) }), el('div', { class: 'sub', text: sub }),
+  ]);
+  const split = x => `aplikácia ${x.app} · prehliadač ${x.web}`;
+  box.append(
+    el('h3', { class: 'sub-title', text: 'Návštevnosť (zariadenia)' }),
+    el('div', { class: 'tiles' }, [
+      tile('Dnes', day.app + day.web, split(day)),
+      tile('Tento mesiac', month.app + month.web, split(month)),
+      tile('Upozornenia', d.subs, 'zapnuté teraz'),
+    ]));
+  if (d.since) {
+    // súvislý rad posledných 30 dní (dni bez návštev = 0)
+    const from = Math.max(Date.parse(d.since), Date.parse(d.today) - 29 * 86400e3);
+    const rows = [];
+    for (let t = from; t <= Date.parse(d.today); t += 86400e3) {
+      const k = new Date(t).toISOString().slice(0, 10);
+      rows.push({ k, ...(d.days.find(x => x.k === k) || zero) });
+    }
+    if (rows.length > 1) {
+      const chart = el('div');
+      box.appendChild(chart);
+      barChart(chart, rows.map(x => ({
+        label: `${+x.k.slice(8)}. ${+x.k.slice(5, 7)}.`, value: x.app + x.web,
+        tooltip: `<div class="tt-title">${+x.k.slice(8)}. ${+x.k.slice(5, 7)}.</div><div class="tt-row">Spolu: <b>${x.app + x.web}</b></div><div class="tt-row">${split(x)}</div>`,
+      })), { height: 130 });
+    }
+    if (d.months.length > 1) {
+      box.appendChild(el('details', { class: 'more-rows' }, [
+        el('summary', { text: 'Po mesiacoch' }),
+        ...d.months.map(x => el('p', { class: 'set-note', text: `${+x.k.slice(5)}/${x.k.slice(0, 4)}: ${x.app + x.web} (${split(x)})` })),
+      ]));
+    }
+  }
+  box.appendChild(el('p', { class: 'set-note', text: `${d.since ? `Počíta sa od ${new Date(`${d.since}T12:00:00`).toLocaleDateString('sk-SK')}. ` : 'Zatiaľ žiadna návšteva. '}Zariadenia, nie ľudia, čísla sú približné.` }));
+}
+
 async function renderOwner() {
   const box = document.getElementById('owner-body');
   box.innerHTML = '';
@@ -93,6 +141,10 @@ async function renderOwner() {
   box.innerHTML = '';
   const kindLabel = Object.fromEntries(KINDS);
   const fmt = new Intl.DateTimeFormat('sk-SK', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const statsBox = el('div', { class: 'owner-stats' });
+  box.appendChild(statsBox);
+  renderStats(statsBox, key);
+  box.appendChild(el('h3', { class: 'sub-title', text: 'Spätná väzba' }));
   box.appendChild(el('p', { class: 'set-note', text: items.length ? `Správ: ${items.length}` : 'Zatiaľ žiadna spätná väzba.' }));
   const ul = el('ul', { class: 'fb-list' });
   for (const it of items) {
@@ -115,7 +167,7 @@ async function renderOwner() {
 
   // upozornenia na novú spätnú väzbu na toto zariadenie
   const note = el('p', { class: 'set-note', 'aria-live': 'polite' });
-  const notifyBtn = el('button', { class: 'btn-secondary', type: 'button', text: '🔔 Upozorňovať ma na novú spätnú väzbu' });
+  const notifyBtn = el('button', { class: 'btn-secondary', type: 'button', text: '🔔 Upozorniť na nové správy' });
   notifyBtn.addEventListener('click', async () => {
     const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
     const sub = reg && 'PushManager' in window ? await reg.pushManager.getSubscription() : null;

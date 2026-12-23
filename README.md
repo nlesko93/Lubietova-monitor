@@ -112,6 +112,13 @@ limit 5 správ za hodinu).
   heslom. Tam sa dajú správy mazať a zapnúť **upozornenie na novú spätnú väzbu**
   na danom zariadení.
 
+### Návštevnosť
+
+Anonymné počítadlo v tej istej službe (`assets/js/visits.js` → `POST /hit`, Durable
+Object `Counter`). Ukladajú sa len súčty zariadení za deň a mesiac, zvlášť aplikácia a
+prehliadač. Bez identifikátorov, cookies a IP adries: že už bol započítaný, si pamätá
+len prehliadač. Prehľad je v časti *Pre správcu stránky* (`#spravca`).
+
 ## Inštalácia ako aplikácia (PWA)
 
 Stránku si môžeš pridať na plochu telefónu alebo počítača ako aplikáciu:

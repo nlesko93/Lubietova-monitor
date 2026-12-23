@@ -14,6 +14,7 @@ import { initToday } from './cards/today.js';
 import { initEvents } from './cards/events.js';
 import { initPrefs } from './prefs.js';
 import { initFeedback } from './feedback.js';
+import { initVisits } from './visits.js';
 import {
   initNews, initObec, initAlerts, initContracts,
   initFinance, initDemo, initWebcams, initWaste, initElections,
@@ -88,6 +89,7 @@ document.querySelectorAll('main .theme').forEach(sec => {
 // --- skryté panely + nastavenia upozornení (prefs.js) ---
 initPrefs();
 initFeedback().catch(e => console.warn('feedback', e));
+initVisits();
 
 // --- PWA: service worker + tlačidlo „Nainštalovať" ---
 if ('serviceWorker' in navigator) {

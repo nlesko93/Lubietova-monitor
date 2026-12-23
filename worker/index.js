@@ -10,8 +10,10 @@
 //            POST /subscribe    { subscription, topics }
 //            POST /unsubscribe  { endpoint }
 //            POST /feedback     { kind, text, contact? }  (spätná väzba)
+//            POST /hit          { app, month }  (anonymné počítadlo návštev)
 // Pre správcu stránky (Authorization: Bearer <heslo správcu>):
 //            GET  /owner/feedback          → zoznam spätnej väzby
+//            GET  /owner/stats             → { days, months, subs }
 //            POST /owner/feedback/delete   { ids }
 //            POST /owner/subscribe         { subscription }  (spätná väzba ako upozornenie)
 //            (prehliadač posiela SHA-256 hesla v hex, OWNER_KEY = SHA-256 z neho)
@@ -28,13 +30,43 @@
 //
 // Väzby (nastaví scripts/push/setup.mjs): SUBS (KV), SEND_KEY (secret),
 // OWNER_KEY (SHA-256 hesla správcu, secret), ALLOWED_ORIGINS, VERSION,
-// SITE, GH_REPO, GH_REF, GH_TOKEN (secret, len právo spúšťať Actions).
+// COUNTER (Durable Object s počítadlom), SITE, GH_REPO, GH_REF, GH_TOKEN (secret, len právo spúšťať Actions).
 
 export const TOPICS = ['odpad', 'podujatia', 'vystrahy', 'elektrina', 'obec', 'kostol', 'ovzdusie'];
 
 // Prijímame len adresy skutočných push služieb prehliadačov.
 const PUSH_HOST = /^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)$/i;
 const B64URL = /^[A-Za-z0-9_-]+={0,2}$/;
+
+// Počítadlo návštev: len súčty za deň a mesiac, nič o jednotlivých ľuďoch.
+// Durable Object spracúva požiadavky po jednej, takže sa súbežné nestratia,
+// a neuberá z denného limitu zápisov KV (ten potrebujú upozornenia).
+const DAILY_CAP = 5000;   // poistka proti umelému nafúknutiu
+export class Counter {
+  constructor(ctx) {
+    this.sql = ctx.storage.sql;
+    this.sql.exec('CREATE TABLE IF NOT EXISTS hits (k TEXT, app INTEGER, n INTEGER, PRIMARY KEY (k, app))');
+  }
+  async fetch(req) {
+    if (req.method === 'POST') {
+      const { day, app, month } = await req.json();
+      const { n } = this.sql.exec('SELECT COALESCE(SUM(n), 0) AS n FROM hits WHERE k = ?', day).one();
+      if (n < DAILY_CAP) {
+        for (const k of month ? [day, day.slice(0, 7)] : [day]) {
+          this.sql.exec('INSERT INTO hits VALUES (?, ?, 1) ON CONFLICT (k, app) DO UPDATE SET n = n + 1', k, app ? 1 : 0);
+        }
+      }
+      return Response.json({ ok: true });
+    }
+    // dni majú kľúč RRRR-MM-DD, mesiace RRRR-MM
+    const rows = (len, limit) => this.sql.exec(
+      'SELECT k, SUM(CASE WHEN app = 1 THEN n ELSE 0 END) AS app, SUM(CASE WHEN app = 0 THEN n ELSE 0 END) AS web FROM hits WHERE LENGTH(k) = ? GROUP BY k ORDER BY k DESC LIMIT ?', len, limit).toArray();
+    const { first } = this.sql.exec('SELECT MIN(k) AS first FROM hits WHERE LENGTH(k) = 10').one();
+    return Response.json({ days: rows(10, 30), months: rows(7, 12), since: first });
+  }
+}
+const counter = env => env.COUNTER.get(env.COUNTER.idFromName('main'));
+const localDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bratislava' }).format(new Date());
 
 const REFRESH_AFTER_MIN = 50;
 
@@ -138,8 +170,22 @@ export default {
         return json({ ok: true });
       }
 
+      // --- anonymné počítadlo návštev ---
+      if (p === '/hit' && req.method === 'POST') {
+        if (!env.COUNTER) return json({ ok: false, error: 'počítadlo nie je zapnuté' }, 503);
+        if (!allowed.includes(origin)) return json({ ok: false, error: 'neznámy pôvod' }, 403);
+        const b = (await readJson(req)) || {};
+        await counter(env).fetch('https://counter/', { method: 'POST', body: JSON.stringify({ day: localDay(), app: b.app === true, month: b.month === true }) });
+        return json({ ok: true });
+      }
+
       if (p.startsWith('/owner/')) {
         if (!(await ownerOk(req, env))) return json({ ok: false, error: 'nesprávne heslo' }, 401);
+        if (p === '/owner/stats' && req.method === 'GET') {
+          if (!env.COUNTER) return json({ ok: false, error: 'počítadlo nie je zapnuté' }, 503);
+          const [stats, list] = await Promise.all([counter(env).fetch('https://counter/').then(r => r.json()), env.SUBS.list({ prefix: 's:' })]);
+          return json({ ok: true, today: localDay(), ...stats, subs: list.keys.length });
+        }
         if (p === '/owner/feedback' && req.method === 'GET') {
           const list = await env.SUBS.list({ prefix: 'f:', limit: 200 });
           const items = await Promise.all(list.keys.map(async k => ({ id: k.name.slice(2), ...((await env.SUBS.get(k.name, 'json')) || {}) })));
