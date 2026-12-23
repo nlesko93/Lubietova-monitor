@@ -5,7 +5,7 @@
 import { loadData, getConfig, el, every, timeAgo, daysFromToday, activeAlerts } from '../util.js';
 import { nowInObec, statusNow } from './hours.js';
 import { lineForDay } from '../busdays.js';
-import { nextEcavService } from './datacards.js';
+import { ecavServices } from './datacards.js';
 import { loadEvents, daysUntil } from './events.js';
 
 const toMin = t => (+t.slice(0, 2)) * 60 + (+t.slice(3, 5));
@@ -130,8 +130,8 @@ export async function initToday() {
     const cands = [];
     const kat = (d.items || []).find(x => x.place === place && (x.date > today || (x.date === today && x.time >= nowHm)));
     if (kat) cands.push({ date: kat.date, time: kat.time, what: `${kat.kind} (katolícky kostol)` });
-    const ev = nextEcavService(d.ecav);
-    if (ev) cands.push({ date: ev.date, time: ev.time, what: 'Služby Božie (evanjelický kostol)' });
+    const [ev] = ecavServices(d.ecav, cfg.church?.ecavSpecial);
+    if (ev) cands.push({ date: ev.date, time: ev.time, what: `Služby Božie${ev.name ? ` – ${ev.name}` : ''} (evanjelický kostol)` });
     cands.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
     const next = cands[0];
     if (!next) return;

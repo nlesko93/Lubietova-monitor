@@ -881,12 +881,15 @@ export function initChurch() {
         ['ecav', 'Evanjelici', () => {
           const e = d.ecav || {};
           const box = el('div');
-          const next = nextEcavService(e);
-          if (next) {
-            box.appendChild(el('ul', { class: 'item-list' }, [el('li', { class: 'church-next' }, [
-              el('span', { class: 'item-title' }, [el('b', { text: `${next.label} ${next.time}` }), ' · Služby Božie']),
-              el('span', { class: 'item-meta', text: 'evanjelický kostol · pravidelný nedeľný rozpis — mimoriadne zmeny zbor oznamuje na Facebooku' }),
-            ])]));
+          const list = ecavServices(e, cfg.church?.ecavSpecial);
+          if (list.length) {
+            box.appendChild(el('ul', { class: 'item-list' }, list.map((x, i) => el('li', { class: i === 0 ? 'church-next' : '' }, [
+              el('span', { class: 'item-title' }, [el('b', { text: `${x.label} ${x.time}` }), ` · ${x.name || 'Služby Božie'}${x.note ? ` (${x.note})` : ''}`]),
+              el('span', { class: 'item-meta', text: x.name
+                ? Object.entries(x.other || {}).map(([obec, cas]) => `${obec} ${cas}`).join(' · ')
+                : 'pravidelný nedeľný rozpis — mimoriadne zmeny zbor oznamuje na Facebooku' }),
+            ]))));
+            if (list.some(x => x.name)) box.appendChild(el('p', { class: 'chart-caption', text: 'Sviatočné služby Božie: tučný čas platí pre Ľubietovú, pod ním sú Strelníky a Povrazník.' }));
           }
           if (e.schedule) box.appendChild(el('p', { class: 'church-schedule', text: e.schedule }));
           const contact = [e.pastor, e.phone, e.email].filter(Boolean).join(' · ');
@@ -928,7 +931,7 @@ export function initChurch() {
 }
 
 // Najbližšie nedeľné služby Božie (ECAV) podľa pravidelného rozpisu zboru.
-export function nextEcavService(e, now = new Date()) {
+function nextSunday(e, now) {
   if (!e?.sunday) return null;
   const tz = 'Europe/Bratislava';
   const iso = new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(now);
@@ -937,6 +940,21 @@ export function nextEcavService(e, now = new Date()) {
   let add = (7 - dow) % 7;
   if (add === 0 && hm >= e.sunday) add = 7;                        // dnešné už prebehli
   const date = new Date(Date.parse(iso + 'T12:00:00Z') + add * 86400e3).toISOString().slice(0, 10);
-  const label = add === 0 ? 'dnes' : add === 1 ? 'zajtra' : 'ne ' + new Date(date + 'T12:00:00').toLocaleDateString('sk-SK', { day: 'numeric', month: 'numeric' });
-  return { date, time: e.sunday, label, inDays: add };
+  return { date, time: e.sunday };
+}
+
+// Nadchádzajúce služby Božie v Ľubietovej: sviatočný rozpis (config.json →
+// church.ecavSpecial) + najbližšia bežná nedeľa, ak ju sviatočný nenahrádza.
+export function ecavServices(e, special = [], now = new Date()) {
+  const tz = 'Europe/Bratislava';
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(now);
+  const hm = new Intl.DateTimeFormat('sk-SK', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: tz }).format(now);
+  const list = (special || []).filter(x => x.date > today || (x.date === today && x.time > hm));
+  const regular = nextSunday(e, now);
+  if (regular && !(special || []).some(x => x.date === regular.date)) list.push(regular);
+  const fmt = new Intl.DateTimeFormat('sk-SK', { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC' });
+  return list.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).map(x => {
+    const n = Math.round((Date.parse(x.date) - Date.parse(today)) / 86400e3);
+    return { ...x, label: n === 0 ? 'dnes' : n === 1 ? 'zajtra' : fmt.format(new Date(x.date + 'T12:00:00Z')) };
+  });
 }

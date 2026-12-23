@@ -76,6 +76,17 @@
   ],
   "airSensor": { "id": "180253", "name": "Ľubietová", "radiusKm": 25, "maxKm": 3, "maxAgeH": 3 },
   "church": {
+    "ecavSpecialNote": "sviatočný rozpis služieb Božích (Vianoce 2026 a Nový rok 2027), má prednosť pred nedeľným rozpisom z ecav.sk",
+    "ecavSpecial": [
+      {"date": "2026-12-24", "time": "17:00", "name": "Štedrý večer", "other": {"Strelníky": "15:30"}},
+      {"date": "2026-12-25", "time": "09:00", "name": "1. slávnosť vianočná", "other": {"Strelníky": "10:30", "Povrazník": "13:00"}},
+      {"date": "2026-12-26", "time": "09:00", "name": "2. slávnosť vianočná", "note": "Večera Pánova", "other": {"Strelníky": "10:30"}},
+      {"date": "2026-12-27", "time": "09:00", "name": "Nedeľa po Vianociach", "other": {"Strelníky": "10:30"}},
+      {"date": "2026-12-31", "time": "17:00", "name": "Závierka občianskeho roka", "other": {"Strelníky": "15:30"}},
+      {"date": "2027-01-01", "time": "09:00", "name": "Nový rok", "note": "Večera Pánova", "other": {"Strelníky": "10:30", "Povrazník": "13:00"}},
+      {"date": "2027-01-03", "time": "09:00", "name": "Nedeľa po Novom roku", "other": {"Strelníky": "10:30"}},
+      {"date": "2027-01-06", "time": "09:00", "name": "Zjavenie Krista Pána", "other": {"Strelníky": "10:30"}}
+    ],
     "place": "Ľubietová",
     "ecavFacebook": "https://www.facebook.com/EcavLubietova/",
     "ecavPage": "https://ecav.sk/zapadny-distrikt/zvolensky-seniorat/lubietova"
