@@ -35,13 +35,16 @@ const cut = (s, n) => (s = String(s || '').replace(/\s+/g, ' ').trim()).length >
 export async function candidates(now = new Date()) {
   const { date: today, hour } = localParts(now);
   const tomorrow = addDays(today, 1);
-  const evening = hour >= 16 && hour < 22;
+  // Od obeda: GitHub spúšťa behy nepravidelne (aj po 6–7 h), užšie večerné
+  // okno by väčšinu dní nezachytil. Nič sa nepošle dvakrát.
+  const dayBefore = hour >= 12 && hour < 22;
+  const night = hour < 7 || hour >= 21;
   const out = [];
   const add = n => out.push({ urgency: 'normal', ...n });
 
-  // 🗑️ odpad — večer pred zberom
+  // 🗑️ odpad — deň pred zberom
   const waste = await readData('waste');
-  if (waste?.ok && evening) {
+  if (waste?.ok && dayBefore) {
     const kinds = (waste.items || []).filter(i => i.date === tomorrow).map(i => i.title);
     if (kinds.length) add({
       id: `odpad:${tomorrow}`, topic: 'odpad', kind: 'timed',
@@ -59,7 +62,7 @@ export async function candidates(now = new Date()) {
       const key = `${e.date}:${h(e.title)}`;
       const when = [fmtDay(e.date), e.time ? (e.end ? `${e.time}–${e.end}` : `od ${e.time}`) : null, e.place].filter(Boolean).join(' · ');
       add({ id: `podujatie:${key}`, topic: 'podujatia', kind: 'news', title: `🎉 ${cut(e.title, 80)}`, body: when, url: '#card-events' });
-      if (e.date === tomorrow && evening) {
+      if (e.date === tomorrow && dayBefore) {
         add({ id: `podujatie-zajtra:${key}`, topic: 'podujatia', kind: 'timed', title: `🎉 Zajtra: ${cut(e.title, 70)}`, body: when, url: '#card-events', ttl: 10 * 3600 });
       }
     }
@@ -68,15 +71,30 @@ export async function candidates(now = new Date()) {
   // ⚠️ výstrahy SHMÚ (Meteoalarm) pre naše územie
   const alerts = await readData('alerts');
   const color = { yellow: 'žltá', orange: 'oranžová', red: 'červená' };
+  // Rovnaký jav a stupeň = jedno upozornenie. Id nesie len deň začiatku, takže
+  // posun o pár hodín nepríde znova. V noci (21–7 h) sa posiela iba červená;
+  // ostatné počkajú na prvý ranný beh, ak ešte platia.
+  const byKind = new Map();
   for (const a of alerts?.ok ? alerts.items || [] : []) {
     if (a.expires && Date.parse(a.expires) < now.getTime()) continue;
+    if (night && !/red/i.test(a.severity)) continue;
+    const k = `${a.event}|${a.severity}`;
+    byKind.set(k, [...(byKind.get(k) || []), a]);
+  }
+  const rank = a => (/red/i.test(a.severity) ? 0 : /orange/i.test(a.severity) ? 1 : 2);
+  for (const [k, list] of [...byKind].sort((x, y) => rank(x[1][0]) - rank(y[1][0]))) {
+    list.sort((x, y) => String(x.onset).localeCompare(String(y.onset)));
+    const a = list[0];
     const sev = color[String(a.severity).toLowerCase()];
-    const span = [a.onset ? `od ${fmtWhen(a.onset)}` : null, a.expires ? `do ${fmtWhen(a.expires)}` : null].filter(Boolean).join(' ');
+    const name = `${a.event}${sev ? ` (${sev})` : ''}`;
+    const spans = list.map(x => [x.onset ? `od ${fmtWhen(x.onset)}` : null, x.expires ? `do ${fmtWhen(x.expires)}` : null].filter(Boolean).join(' ')).filter(Boolean);
     add({
-      id: `vystraha:${h(`${a.event}|${a.severity}|${a.onset}`)}`, topic: 'vystrahy', kind: 'timed',
-      title: `⚠️ Výstraha: ${a.event}${sev ? ` (${sev})` : ''}`,
-      body: [span, cut(a.description, 120)].filter(Boolean).join(' — ') || 'Výstraha SHMÚ pre okres Banská Bystrica.',
-      url: '#card-alerts', urgency: /red|orange/i.test(a.severity) ? 'high' : 'normal',
+      ids: [...new Set(list.map(x => `vystraha:${h(`${k}|${x.onset ? localParts(new Date(x.onset)).date : ''}`)}`))],
+      id: `vystraha:${h(k)}`, topic: 'vystrahy', kind: 'timed',
+      group: 'vystrahy', groupTitle: 'Výstrahy', short: name,
+      title: `⚠️ Výstraha: ${name}`,
+      body: [spans.slice(0, 2).join('; '), cut(a.description, 120)].filter(Boolean).join(' — ') || 'Výstraha SHMÚ pre okres Banská Bystrica.',
+      url: '#card-alerts', urgency: rank(a) < 2 ? 'high' : 'normal',
     });
   }
 
@@ -119,8 +137,11 @@ export async function candidates(now = new Date()) {
   return out;
 }
 
+// id, ktoré sa po odoslaní zapamätajú (jedno upozornenie ich môže kryť viac)
+export const idsOf = n => n.ids || [n.id];
+
 // viac nových položiek v tej istej skupine → jedno súhrnné upozornenie
-function groupNews(list) {
+export function groupNews(list) {
   const out = [], groups = new Map();
   for (const n of list) {
     if (!n.group) { out.push(n); continue; }
@@ -130,7 +151,7 @@ function groupNews(list) {
   for (const items of groups.values()) {
     if (items.length <= 2) { out.push(...items); continue; }
     const f = items[0];
-    out.push({ ...f, ids: items.map(i => i.id), title: `${f.title.split(' ')[0]} ${f.groupTitle}: ${items.length} ${items.length < 5 ? 'nové' : 'nových'}`, body: items.slice(0, 3).map(i => i.body).join(' · ') });
+    out.push({ ...f, id: f.group, ids: items.flatMap(idsOf), title: `${f.title.split(' ')[0]} ${f.groupTitle}: ${items.length} ${items.length < 5 ? 'nové' : 'nových'}`, body: items.slice(0, 4).map(i => i.short || i.body).join(' · ') });
   }
   return out;
 }
@@ -164,7 +185,7 @@ async function main() {
   }
   const sent = state.sent || {};
   const firstRun = Object.keys(sent).length === 0;
-  const fresh = all.filter(n => !sent[n.id]);
+  const fresh = all.filter(n => idsOf(n).some(id => !sent[id]));
   console.log(`notifikácie: kandidátov ${all.length}, nových ${fresh.length}${firstRun ? ' (prvý beh)' : ''}`);
   if (!fresh.length) return;
 
@@ -187,13 +208,14 @@ async function main() {
   const stats = {};
   for (const n of toSend) {
     const targets = subs.filter(s => (n.owner ? s.o : (s.t || []).includes(n.topic)) && !gone.has(s.id));
-    const payload = { title: n.title, body: n.body, url: new URL(n.url, SITE).href, tag: n.ids ? n.group : n.id };
+    const tag = n.ids ? `${n.group}:${h(n.ids.join())}` : n.id;   // iné upozornenie = iná značka, inak by sa prepísali
+    const payload = { title: n.title, body: n.body, url: new URL(n.url, SITE).href, tag };
     const st = stats[n.id.split(':')[0]] ||= { ok: 0, gone: 0, err: 0 };
     for (let i = 0; i < targets.length; i += 10) {
       await Promise.all(targets.slice(i, i + 10).map(async s => {
         if (DRY) { st.ok++; return; }
         try {
-          const code = await sendPush(s, payload, state.vapid, { subject: SITE, ttl: n.ttl || 24 * 3600, urgency: n.urgency, topic: h(n.ids ? n.group : n.id) });
+          const code = await sendPush(s, payload, state.vapid, { subject: SITE, ttl: n.ttl || 24 * 3600, urgency: n.urgency, topic: h(tag) });
           if (code === 404 || code === 410) { gone.add(s.id); st.gone++; }
           else if (code >= 200 && code < 300) st.ok++;
           else { st.err++; if (st.err <= 2) console.log(`  ${n.topic}: push služba vrátila HTTP ${code} (${new URL(s.e).hostname})`); }
@@ -203,7 +225,7 @@ async function main() {
   }
   console.log('notifikácie: výsledok', JSON.stringify(stats));
   if (gone.size && !DRY) await api(push.url, '/admin/remove', { method: 'POST', body: JSON.stringify({ ids: [...gone] }) });
-  const done = [...skip.map(n => n.id), ...toSend.flatMap(n => n.ids || [n.id])];
+  const done = [...skip, ...toSend].flatMap(idsOf);
   if (!DRY) await api(push.url, '/admin/sent', { method: 'POST', body: JSON.stringify({ ids: done }) });
 }
 

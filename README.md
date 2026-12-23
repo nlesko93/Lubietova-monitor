@@ -14,30 +14,30 @@ prepínač (aj podľa nastavenia systému).
 ### 🚌 Doprava a cesta
 | Karta | Zdroj | Obnovovanie |
 |---|---|---|
-| Autobusy — linka 610 (odchody + polohy na mape po ceste) | [SAD Zvolen](https://www.sadzv.sk/) PDF cestovné poriadky (`pdftotext`) + [OSRM](https://project-osrm.org/) geometria cesty | hodinovo + výpočet polôh v prehliadači |
-| Cesta do Banskej Bystrice (čas, vzdialenosť, živé mapy) | [OSRM](https://project-osrm.org/) + odkazy na Google/Waze | hodinovo |
+| Autobusy — linka 610 (odchody + polohy na mape po ceste) | [SAD Zvolen](https://www.sadzv.sk/) PDF cestovné poriadky (`pdftotext`) + [OSRM](https://project-osrm.org/) geometria cesty | pri behu Actions + výpočet polôh v prehliadači |
+| Cesta do Banskej Bystrice (čas, vzdialenosť, živé mapy) | [OSRM](https://project-osrm.org/) + odkazy na Google/Waze | pri behu Actions |
 
 ### 🏛 Obec a samospráva
 | Karta | Zdroj | Obnovovanie |
 |---|---|---|
-| Zber odpadu (kalendár) | Google Calendar ICS (v `config.json`) | hodinovo |
-| Odstávky elektriny | [SSD](https://www.ssd.sk/) / oznamy obce | hodinovo |
+| Zber odpadu (kalendár) | Google Calendar ICS (v `config.json`) | pri behu Actions |
+| Odstávky elektriny | [SSD](https://www.ssd.sk/) / oznamy obce | pri behu Actions |
 | Otváracie hodiny (obecný úrad, pošta, Jednota, lekáreň) | statické v `config.json` + „otvorené teraz" v prehliadači | 1 min (výpočet) |
 | Bohoslužby — katolícke (čas, úmysel, kňaz, celá farnosť) + farské oznamy; evanjelické služby Božie (pravidelný rozpis, kontakt, odkaz na Facebook zboru) | [medzibrod.fara.sk](https://medzibrod.fara.sk/) (RSS kalendár + blog; Ľubietová je filiálka farnosti Medzibrod), [ecav.sk](https://ecav.sk/zapadny-distrikt/zvolensky-seniorat/lubietova) | pri každom behu |
 | Úradná tabuľa, oznamy, podujatia a dokumenty zastupiteľstva | [lubietova.sk](https://www.lubietova.sk/) | pri každom behu |
-| Správy o obci | Google News RSS | hodinovo |
-| Voľby v obci (komunálne 2026 — starosta + všetci kandidáti na poslancov, NRSR 2023, prezident 2024, EP 2024, komunálne 2022) | [volby.statistics.sk](https://volby.statistics.sk/) (CSV exporty) + statická záloha v `config.json` | hodinovo |
+| Správy o obci | Google News RSS | pri behu Actions |
+| Voľby v obci (komunálne 2026 — starosta + všetci kandidáti na poslancov, NRSR 2023, prezident 2024, EP 2024, komunálne 2022) | [volby.statistics.sk](https://volby.statistics.sk/) (CSV exporty) + statická záloha v `config.json` | pri behu Actions |
 | Zmluvy obce, Obecných lesov a Obecnej píly — kde sú objednávateľom aj dodávateľom, zmluvy medzi sebou, ročné súčty, najväčší dodávatelia, skrytie hrobových miest | [CRZ](https://www.crz.gov.sk/) | 3 h |
 | Hospodárenie obce, Obecných lesov a Obecnej píly — výnosy / čistý obrat, výsledok hospodárenia, majetok po rokoch | [RegisterUZ](https://www.registeruz.sk/) | denne |
-| Počet obyvateľov + pohyb obyvateľstva | [ŠÚ SR DataCube](https://data.statistics.sk/) | hodinovo |
+| Počet obyvateľov + pohyb obyvateľstva | [ŠÚ SR DataCube](https://data.statistics.sk/) | pri behu Actions |
 
 ### 🌤 Počasie a príroda
 | Karta | Zdroj | Obnovovanie |
 |---|---|---|
 | Počasie + 48 h graf + 7-dňová predpoveď | [Open-Meteo](https://open-meteo.com/) | 15 min (live) |
 | Kvalita ovzdušia — meranie zo senzora v obci (ak je dostupný), inak model | [AirGradient](https://www.airgradient.com/map/) verejné senzory / vlastný senzor cez secret `AIRGRADIENT_TOKEN`, [Sensor.Community](https://sensor.community/), model [Open-Meteo/CAMS](https://open-meteo.com/) | senzor pri každom behu, model 20 min |
-| Meteorologické výstrahy pre okres | [Meteoalarm](https://meteoalarm.org/) | hodinovo |
-| Vodné stavy riek | [SHMÚ](https://www.shmu.sk/) | hodinovo |
+| Meteorologické výstrahy pre okres | [Meteoalarm](https://meteoalarm.org/) | pri behu Actions |
+| Vodné stavy riek | [SHMÚ](https://www.shmu.sk/) | pri behu Actions |
 | Zemetrasenia do 150 km | [USGS](https://earthquake.usgs.gov/) | 30 min (live) |
 
 ### 🛰 Nebo nad obcou
@@ -53,7 +53,7 @@ prepínač (aj podľa nastavenia systému).
 | Webkamery v okolí (Donovaly, Slovenská Ľupča…) | konfigurovateľné v `config.json` | 1 min (obnova snímky) |
 | Fotogaléria obce | [Wikimedia Commons](https://commons.wikimedia.org/) | pri načítaní |
 | Šport — FK Baník Ľubietová | odkazy na [Futbalnet](https://sportnet.sme.sk/futbalnet/) (tabuľka, výsledky, súpiska) | statické odkazy |
-| Inzeráty v okolí — PSČ 976 55 | [Bazoš.sk](https://www.bazos.sk/) | hodinovo |
+| Inzeráty v okolí — PSČ 976 55 | [Bazoš.sk](https://www.bazos.sk/) | pri behu Actions |
 
 ## Podujatia v obci
 
@@ -73,7 +73,7 @@ Tlačidlo **⚙** v hlavičke otvorí nastavenia. Bez registrácie — všetko j
 
 - **Panely a dlaždice** sa dajú skryť (aj krížikom × v hlavičke karty). Voľba sa
   pamätá len v prehliadači na danom zariadení (`localStorage`).
-- **Push upozornenia** podľa tém: zber odpadu (večer pred vývozom), podujatia,
+- **Push upozornenia** podľa tém: zber odpadu (deň pred vývozom, 12–22 h), podujatia,
   výstrahy SHMÚ, odstávky elektriny, úradná tabuľa a oznamy obce, farské oznamy,
   zhoršené ovzdušie z vlastného snímača. Na iPhone fungujú len v aplikácii
   pridanej na plochu (iOS 16.4+).
@@ -91,7 +91,8 @@ GitHub Actions ──načíta odbery a VAPID kľúč──▶ zašifruje a pošl
   zapíše do `data/push.json`.
 - `scripts/push/notify.mjs` — po nasadení stránky z dát zistí, čo je nové, a pošle
   upozornenia (`webpush.mjs`, bez knižníc). Odoslané si pamätá Worker, nič nepríde
-  dvakrát. Hranica pre ovzdušie: `config.json → push.pm25Limit` (predvolene 50 µg/m³).
+  dvakrát. Výstrahy: rovnaký jav a stupeň najviac raz za deň začiatku, v noci
+  (21–7 h) len červené. Hranica pre ovzdušie: `config.json → push.pm25Limit` (predvolene 50 µg/m³).
 
 **Zapnutie (raz):** na [dash.cloudflare.com](https://dash.cloudflare.com) založ
 bezplatný účet → *My Profile → API Tokens → Create Token* → šablóna
@@ -140,8 +141,8 @@ lišty prehliadača a bez internetu ukáže posledný načítaný stav
 ### Ako často sa dáta obnovujú
 
 Workflow má tri pokusy za hodinu (`cron: '7,27,47 * * * *'`), ale GitHub
-naplánované behy pri vyťažení odkladá alebo vynecháva — v praxi to bývalo
-raz za niekoľko hodín. Stránka preto v páse „Dnes v obci" ukazuje, kedy
+naplánované behy pri vyťažení odkladá alebo vynecháva — v praxi beží 1–6× denne
+(typicky raz za 6–7 h, namerané v decembri 2026). Stránka preto v páse „Dnes v obci" ukazuje, kedy
 prebehla posledná aktualizácia.
 
 **Spoľahlivé hodinové obnovovanie** sa dá zabezpečiť externým spúšťačom,

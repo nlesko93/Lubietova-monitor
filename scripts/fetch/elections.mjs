@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { cached, CONFIG } from './lib.mjs';
+import { cached, deployedData, CONFIG } from './lib.mjs';
 import { fetchOso2026 } from './oso.mjs';
 
 const OBEC_NAME = /ľubietová/i;
@@ -29,34 +29,48 @@ const ELECTIONS = [
 
 // Výsledky volieb sa už nemenia → zo ŠÚ SR sa ťahajú najviac raz za 30 dní
 // (medzitým sa preberá kópia z nasadenej stránky, bez volania zdroja).
-export const fetchElections = () => cached('elections', 24 * 30, 2, load, prev => (prev.items || []).length >= 5);
+export const fetchElections = () => cached('elections', 24 * 30, 2, load, prev => WANTED.every(k => (prev.items || []).some(x => x.key === k)));
+// Čo je už natrvalo v config.json (electionsStatic), sa vôbec nesťahuje.
+const STATIC = new Set((CONFIG.electionsStatic || []).map(e => e.key));
+const WANTED = ['komunalne2026', ...ELECTIONS.map(e => e.key)].filter(k => !STATIC.has(k));
 
 async function load() {
   const items = [];
-  for (const elec of ELECTIONS) {
-    for (const url of [...(elec.zips || []), ...(elec.csvs || [])]) {
+  for (const elec of ELECTIONS.filter(e => WANTED.includes(e.key))) {
+    const urls = [...(elec.zips || []), ...(elec.csvs || [])];
+    // záloha: ten istý oficiálny súbor uložený vo webovom archíve
+    for (const url of [...urls, ...urls.map(u => `https://web.archive.org/web/2025id_/${u}`)]) {
       try {
         const parsed = /\.zip$/i.test(url)
           ? await scanZip(elec, url)
           : await scanCsvUrl(elec, url);
         if (parsed) { items.push(parsed); break; }
       } catch (e) {
-        console.log(`  elections ${elec.key}: ${url.split('/').pop()} -> ${e.message.slice(0, 160)}`);
+        console.log(`  elections ${elec.key}: ${url.split('/').pop()} -> ${reason(e)}${url.includes('web.archive') ? ' (archív)' : ''}`);
       }
     }
   }
   // komunálne voľby 2026 (starosta + poslanci) — ako prvé, sú pre obec najdôležitejšie
   try {
-    const oso = await fetchOso2026();
+    const oso = WANTED.includes('komunalne2026') ? await fetchOso2026() : null;
     if (oso) items.unshift(oso);
   } catch (e) {
-    console.log(`  elections komunalne2026: ${e.message.slice(0, 160)}`);
+    console.log(`  elections komunalne2026: ${reason(e)}`);
   }
+  // Výsledky sa už nemenia: čo sa teraz nenačítalo, preberie sa z nasadenej
+  // stránky, aby výpadok zdroja nikdy neprepísal dobré dáta prázdnymi.
+  const prev = await deployedData('elections');
+  for (const old of prev?.items || []) if (!items.some(x => x.key === old.key)) items.push(old);
+  if (!items.length && WANTED.length) throw new Error('voľby: žiadny zdroj nie je dostupný');
+  items.sort((a, b) => WANTED.indexOf(a.key) - WANTED.indexOf(b.key));
+  // úplný výpis (verejné údaje), aby sa dali natrvalo uložiť do config.json
+  for (const it of items) if (it.rows) console.log(`  elections JSON ${JSON.stringify(it)}`);
   return { items };
 }
+const reason = e => `${e.message}${e.cause?.code ? ` [${e.cause.code}]` : ''}`.slice(0, 160);
 
 async function scanCsvUrl(elec, url) {
-  const res = await fetch(url, { signal: AbortSignal.timeout(60000) });
+  const res = await fetch(url, { signal: AbortSignal.timeout(45000) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const text = decodeBuf(Buffer.from(await res.arrayBuffer()));
   const rows = csvRows(text);
@@ -74,7 +88,7 @@ const MAX_ZIP_BYTES = 60 * 1024 * 1024;
 async function scanZip(elec, zipUrl) {
   // timeout musí kryť aj sťahovanie tela, nie len hlavičky
   const res = await fetch(zipUrl, {
-    signal: AbortSignal.timeout(120000),
+    signal: AbortSignal.timeout(60000),
     headers: { 'user-agent': 'LubietovaMonitor/1.0 (+https://github.com/nlesko93/lubietova-monitor)' },
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);

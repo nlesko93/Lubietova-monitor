@@ -2,7 +2,7 @@
 // autobus, zber odpadu, čo je otvorené, výstrahy a odstávky. Každá dlaždica
 // je odkaz na príslušnú kartu. Dlaždice sa plnia nezávisle; chýbajúci zdroj
 // svoju dlaždicu jednoducho nezobrazí.
-import { loadData, getConfig, el, every, timeAgo, daysFromToday } from '../util.js';
+import { loadData, getConfig, el, every, timeAgo, daysFromToday, activeAlerts } from '../util.js';
 import { nowInObec, statusNow } from './hours.js';
 import { lineForDay } from '../busdays.js';
 import { nextEcavService } from './datacards.js';
@@ -93,13 +93,17 @@ export async function initToday() {
     if (!places.length) return;
     every(60 * 1000, () => {
       const now = nowInObec();
-      const st = places.map(p => ({ name: p.name.replace(/\s*\(.*\)$/, ''), ...statusNow(p, now) }));
+      const st = places.map(p => ({ name: p.name.replace(/\s*\(.*\)$/, ''), ...statusNow(p, now, cfg) }));
       const open = st.filter(s => s.open);
-      const closed = st.filter(s => !s.open);
+      const closed = st.filter(s => s.open === false);
+      const check = st.filter(s => s.open === null);
       set('open', {
         icon: '🏪', label: 'Otvorené teraz',
-        value: open.length ? open.map(s => s.name).join(', ') : 'všetko zatvorené',
-        sub: closed.length ? `zatvorené: ${closed.map(s => s.name).join(', ')}` : 'všetko otvorené',
+        value: open.length ? open.map(s => s.name).join(', ') : check.length ? 'sviatočné hodiny' : 'všetko zatvorené',
+        sub: [
+          check.length ? `overte si: ${check.map(s => s.name).join(', ')}` : '',
+          closed.length ? `zatvorené: ${closed.map(s => s.name).join(', ')}` : '',
+        ].filter(Boolean).join(' · ') || 'všetko otvorené',
         href: '#card-hours',
       });
     });
@@ -139,9 +143,15 @@ export async function initToday() {
 
   // výstrahy a odstávky — jedna dlaždica, upozorní len keď niečo je
   Promise.allSettled([loadData('alerts'), loadData('outages')]).then(([a, o]) => {
-    if (a.status !== 'fulfilled' && o.status !== 'fulfilled') return;
-    const alerts = a.status === 'fulfilled' ? (a.value.items || []) : [];
-    const outages = o.status === 'fulfilled' ? (o.value.items || []) : [];
+    // „žiadne" smie svietiť len vtedy, keď sa oba zdroje naozaj načítali
+    const aOk = a.status === 'fulfilled' && a.value.ok, oOk = o.status === 'fulfilled' && o.value.ok;
+    const alerts = aOk ? activeAlerts(a.value.items) : [];
+    const outages = oOk ? (o.value.items || []) : [];
+    if (!alerts.length && !outages.length && !(aOk && oOk)) {
+      const missing = [aOk ? '' : 'výstrahy', oOk ? '' : 'odstávky'].filter(Boolean).join(' a ');
+      set('alerts', { icon: '❔', label: 'Výstrahy a odstávky', value: 'nepodarilo sa overiť', sub: `zdroj je nedostupný: ${missing}`, href: '#card-alerts' });
+      return;
+    }
     if (!alerts.length && !outages.length) {
       set('alerts', { icon: '✅', label: 'Výstrahy a odstávky', value: 'žiadne', sub: 'počasie aj elektrina v poriadku', href: '#card-alerts' });
       return;

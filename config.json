@@ -101,6 +101,15 @@
   },
   "electionsStatic": [
     {
+      "key": "prezident2024",
+      "name": "Prezidentské 2024 (2. kolo)",
+      "totalVotes": 747,
+      "rows": [
+        {"name": "Peter Pellegrini", "votes": 461, "pct": 61.7},
+        {"name": "Ivan Korčok", "votes": 286, "pct": 38.3}
+      ]
+    },
+    {
       "key": "komunalne2026",
       "name": "Komunálne 2026",
       "note": "Účasť 54,05 % (553 z 1 023 zapísaných voličov) · zdroj: ŠÚ SR",
@@ -200,6 +209,7 @@
     },
     {
       "name": "Jednota (COOP)",
+      "shop": true,
       "subtitle": "potraviny · Nám. V. Dunajského 30",
       "url": "https://www.coopka.sk/predajne/lubietova/coop-jednota-nam-v-dunajskeho-30/",
       "week": [
@@ -214,6 +224,7 @@
     },
     {
       "name": "Potraviny Compel",
+      "shop": true,
       "subtitle": "Môj obchod · Nám. V. Dunajského 20 · podľa oznamu na predajni",
       "week": [
         { "d": "Pondelok",    "int": [["5:30", "17:00"]] },

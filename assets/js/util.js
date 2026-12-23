@@ -109,6 +109,11 @@ export function daysFromToday(isoDate) {
   return Math.round((Date.parse(`${isoDate}T00:00:00Z`) - Date.parse(`${todayIso()}T00:00:00Z`)) / 86400e3);
 }
 
+// Výstrahy, ktorých platnosť ešte neskončila (dáta môžu byť aj hodiny staré).
+export function activeAlerts(items, now = Date.now()) {
+  return (items || []).filter(a => !(a.expires && Date.parse(a.expires) < now));
+}
+
 export function timeAgo(iso) {
   if (!iso) return '';
   const s = (Date.now() - new Date(iso).getTime()) / 1000;

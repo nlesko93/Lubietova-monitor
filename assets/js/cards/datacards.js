@@ -1,5 +1,5 @@
-// Karty kreslené z data/*.json, ktoré hodinovo generuje GitHub Actions.
-import { loadData, setStatus, showError, el, timeAgo, updatedLabel, freshness, daysFromToday, escapeHtml, every, fmtTime, haversineKm, getConfig } from '../util.js';
+// Karty kreslené z data/*.json, ktoré priebežne generuje GitHub Actions.
+import { loadData, setStatus, showError, el, timeAgo, updatedLabel, freshness, daysFromToday, escapeHtml, every, fmtTime, haversineKm, getConfig, activeAlerts } from '../util.js';
 import { barChart, lineChart } from '../charts.js';
 import { setBuses, setBusRoute, setTraffic } from './mapcard.js';
 import { lineForDay } from '../busdays.js';
@@ -79,13 +79,16 @@ export function initObec() {
 }
 
 export function initAlerts() {
+  const NONE = 'Žiadne meteorologické výstrahy pre okres Banská Bystrica. ✅';
   return dataCard('alerts', 'alerts-body', (body, d) => {
+    const active = activeAlerts(d.items);
+    if (!active.length) { body.appendChild(el('p', { class: 'empty-note', text: NONE })); return; }
     const sevColor = {
       Yellow: 'var(--status-warning)', Orange: 'var(--status-serious)', Red: 'var(--status-critical)',
     };
     const sevLabel = { Yellow: '1. stupeň', Orange: '2. stupeň', Red: '3. stupeň' };
     const list = el('ul', { class: 'item-list' });
-    for (const a of d.items.slice(0, 6)) {
+    for (const a of active.slice(0, 6)) {
       list.appendChild(el('li', {}, [
         el('span', { class: 'badge', style: `--badge-color:${sevColor[a.severity] || 'var(--text-muted)'}`,
           text: `${a.event} — ${sevLabel[a.severity] || a.severity}` }),
@@ -93,7 +96,7 @@ export function initAlerts() {
       ]));
     }
     body.appendChild(list);
-  }, { emptyText: 'Žiadne meteorologické výstrahy pre okres Banská Bystrica. ✅' });
+  }, { emptyText: NONE });
 }
 
 export function initContracts() {
@@ -799,7 +802,7 @@ export function initBazos() {
       body.appendChild(list);
     }
     body.appendChild(el('p', { class: 'chart-caption', html:
-      'Zdroj: <a href="https://www.bazos.sk" target="_blank" rel="noopener">Bazoš.sk</a> · inzeráty s PSČ 976 55 · aktualizované hodinovo' }));
+      'Zdroj: <a href="https://www.bazos.sk" target="_blank" rel="noopener">Bazoš.sk</a> · inzeráty s PSČ 976 55' }));
   }, { handlesEmpty: true });
 }
 

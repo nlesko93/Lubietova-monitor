@@ -9,7 +9,7 @@ import { el, loadData } from './util.js';
 const KEY = 'lubietova.prefs';
 const TOPICS_KEY = 'lubietova.pushTopics';
 export const TOPICS = [
-  ['odpad', '🗑️ Zber odpadu', 'večer pred vývozom'],
+  ['odpad', '🗑️ Zber odpadu', 'deň pred vývozom'],
   ['podujatia', '🎉 Podujatia v obci', 'nové akcie a pripomienka deň vopred'],
   ['vystrahy', '⚠️ Výstrahy SHMÚ', 'búrky, víchrica, poľadovica…'],
   ['elektrina', '⚡ Odstávky elektriny', ''],

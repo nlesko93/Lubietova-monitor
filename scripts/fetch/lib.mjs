@@ -74,6 +74,16 @@ export async function cached(name, maxAgeH, version, fn, valid = () => true) {
   return writeResult(name, { _v: version, ...(await fn()) });
 }
 
+// Naposledy nasadené data/<name>.json (null, ak sa nedá načítať).
+export async function deployedData(name) {
+  const site = (CONFIG.siteUrl || '').replace(/\/$/, '');
+  if (!site) return null;
+  try {
+    const res = await fetch(`${site}/data/${name}.json?t=${Date.now()}`, { signal: AbortSignal.timeout(10000) });
+    return res.ok ? await res.json() : null;
+  } catch { return null; }
+}
+
 // Keď zdroj zlyhá, radšej ponechaj posledné dobré dáta z nasadenej stránky
 // (s pôvodným časom → karta ich označí ako staré), než zobraziť prázdnu kartu.
 export async function reuseDeployed(name, err) {

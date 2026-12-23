@@ -1,7 +1,8 @@
 // Otváracie hodiny miestnych inštitúcií (obecný úrad, pošta, Jednota).
 // Statické dáta z config.json; „otvorené/zatvorené teraz" počíta prehliadač
 // v čase obce a obnovuje sa každú minútu.
-import { getConfig, setStatus, el, escapeHtml, TZ, every } from '../util.js';
+import { getConfig, setStatus, el, TZ, every, todayIso } from '../util.js';
+import { dayInfo } from '../busdays.js';
 
 const SHORT = { Pondelok: 'Po', Utorok: 'Ut', Streda: 'St', Štvrtok: 'Št', Piatok: 'Pi', Sobota: 'So', Nedeľa: 'Ne' };
 const ORDER = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -14,13 +15,25 @@ export function nowInObec() {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
     timeZone: TZ, weekday: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   }).formatToParts(new Date()).map(x => [x.type, x.value]));
-  return { day: ORDER.indexOf(p.weekday), min: (+p.hour) * 60 + (+p.minute) };
+  return { day: ORDER.indexOf(p.weekday), min: (+p.hour) * 60 + (+p.minute), iso: todayIso() };
 }
 
-// stav miesta teraz: { open, text }
-export function statusNow(place, now) {
+// Sviatky (config.json → holidays): 'closed' = zatvorené, 'check' = predajne
+// na Štedrý deň bývajú otvorené skrátene, presné hodiny nepoznáme.
+export function holidayState(cfg, place, iso) {
+  if (!dayInfo(cfg, new Date(`${iso}T12:00:00Z`)).holiday) return null;
+  return place.shop && iso.endsWith('-12-24') ? 'check' : 'closed';
+}
+const addDays = (iso, n) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * 86400e3).toISOString().slice(0, 10);
+
+// stav miesta teraz: { open, text }; open === null = nevieme (Štedrý deň)
+export function statusNow(place, now, cfg) {
   const today = place.week[now.day];
-  if (today && today.int.length) {
+  const holiday = holidayState(cfg, place, now.iso);
+  if (holiday === 'check' && today?.int.length) {
+    return { open: null, text: 'Štedrý deň · skrátené hodiny si overte na predajni' };
+  }
+  if (!holiday && today && today.int.length) {
     for (const [o, c] of today.int) {
       if (now.min >= toMin(o) && now.min < toMin(c)) {
         return { open: true, text: `otvorené · zatvára ${fmt(c)}` };
@@ -30,11 +43,11 @@ export function statusNow(place, now) {
     const next = today.int.find(([o]) => toMin(o) > now.min);
     if (next) return { open: false, text: `zatvorené · otvára o ${fmt(next[0])}` };
   }
-  // najbližší otvárací deň v ďalších 7 dňoch
-  for (let i = 1; i <= 7; i++) {
+  // najbližší otvárací deň (sviatky sa preskočia)
+  for (let i = 1; i <= 10; i++) {
     const d = place.week[(now.day + i) % 7];
-    if (d && d.int.length) {
-      const lbl = i === 1 ? 'zajtra' : SHORT[d.d];
+    if (d && d.int.length && !holidayState(cfg, place, addDays(now.iso, i))) {
+      const lbl = i === 1 ? 'zajtra' : i < 7 ? SHORT[d.d] : `${SHORT[d.d]} ${+addDays(now.iso, i).slice(8)}. ${+addDays(now.iso, i).slice(5, 7)}.`;
       return { open: false, text: `zatvorené · otvára ${lbl} o ${fmt(d.int[0][0])}` };
     }
   }
@@ -60,17 +73,19 @@ export async function initHours() {
     const now = nowInObec();
     body.innerHTML = '';
     for (const place of places) {
-      const st = statusNow(place, now);
+      const st = statusNow(place, now, cfg);
       const today = place.week[now.day];
+      const holiday = holidayState(cfg, place, now.iso);
+      const todayText = holiday === 'closed' ? 'sviatok' : today ? dayHours(today) : '—';
       const summary = el('summary', { class: 'oh-head' }, [
         el('span', { class: 'oh-main' }, [
           el('span', { class: 'oh-name', text: place.name }),
-          el('span', { class: 'oh-status', text: `dnes ${today ? dayHours(today) : '—'} · ${st.text.replace(/^(otvorené|zatvorené) · /, '')}` }),
+          el('span', { class: 'oh-status', text: st.open === null ? st.text : `dnes ${todayText} · ${st.text.replace(/^(otvorené|zatvorené) · /, '')}` }),
         ]),
         el('span', {
           class: `badge oh-badge ${st.open ? 'is-open' : 'is-closed'}`,
-          style: `--badge-color: ${st.open ? 'var(--status-good)' : 'var(--status-critical)'}`,
-          text: st.open ? 'otvorené' : 'zatvorené',
+          style: `--badge-color: ${st.open ? 'var(--status-good)' : st.open === null ? 'var(--status-warning)' : 'var(--status-critical)'}`,
+          text: st.open ? 'otvorené' : st.open === null ? 'overte si' : 'zatvorené',
         }),
       ]);
       const week = el('ul', { class: 'oh-week' });
@@ -96,7 +111,7 @@ export async function initHours() {
       }
       body.appendChild(block);
     }
-    body.appendChild(el('p', { class: 'chart-caption', text: 'Kliknutím na riadok sa zobrazí celý týždeň.' }));
+    body.appendChild(el('p', { class: 'chart-caption', text: 'Kliknutím na riadok sa zobrazí bežný týždeň. Cez sviatky a dovolenky sa hodiny môžu líšiť.' }));
   };
 
   every(60 * 1000, render);
