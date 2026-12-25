@@ -236,6 +236,7 @@
     {
       "name": "Potraviny Compel",
       "shop": true,
+      "special": { "2026-12-24": [["5:30", "11:00"]], "2026-12-25": [], "2026-12-26": [], "2026-12-27": [] },
       "subtitle": "Môj obchod · Nám. V. Dunajského 20 · podľa oznamu na predajni",
       "week": [
         { "d": "Pondelok",    "int": [["5:30", "17:00"]] },

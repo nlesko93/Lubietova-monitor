@@ -26,28 +26,39 @@ export function holidayState(cfg, place, iso) {
 }
 const addDays = (iso, n) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * 86400e3).toISOString().slice(0, 10);
 
+const weekday = iso => (new Date(`${iso}T12:00:00Z`).getUTCDay() + 6) % 7;   // 0 = pondelok
+const shortDate = iso => `${+iso.slice(8)}. ${+iso.slice(5, 7)}.`;
+
+// Hodiny miesta v konkrétny deň. Mimoriadne hodiny (config.json → special:
+// { "RRRR-MM-DD": [["5:30","11:00"]] alebo [] = zatvorené }) majú prednosť
+// pred sviatkom aj pred bežným týždňom.
+export function hoursOn(cfg, place, iso) {
+  const entry = place.week[weekday(iso)] || { int: [] };
+  const special = place.special?.[iso];
+  if (special) return { int: special, kind: 'special' };
+  const holiday = holidayState(cfg, place, iso);
+  if (holiday === 'check' && entry.int.length) return { int: [], kind: 'check' };
+  if (holiday) return { int: [], label: 'sviatok', kind: 'holiday' };
+  return { ...entry, kind: 'normal' };
+}
+
 // stav miesta teraz: { open, text }; open === null = nevieme (Štedrý deň)
 export function statusNow(place, now, cfg) {
-  const today = place.week[now.day];
-  const holiday = holidayState(cfg, place, now.iso);
-  if (holiday === 'check' && today?.int.length) {
-    return { open: null, text: 'Štedrý deň · skrátené hodiny si overte na predajni' };
+  const today = hoursOn(cfg, place, now.iso);
+  if (today.kind === 'check') return { open: null, text: 'Štedrý deň · skrátené hodiny si overte na predajni' };
+  for (const [o, c] of today.int) {
+    if (now.min >= toMin(o) && now.min < toMin(c)) return { open: true, text: `otvorené · zatvára ${fmt(c)}` };
   }
-  if (!holiday && today && today.int.length) {
-    for (const [o, c] of today.int) {
-      if (now.min >= toMin(o) && now.min < toMin(c)) {
-        return { open: true, text: `otvorené · zatvára ${fmt(c)}` };
-      }
-    }
-    // dnes ešte otvoria?
-    const next = today.int.find(([o]) => toMin(o) > now.min);
-    if (next) return { open: false, text: `zatvorené · otvára o ${fmt(next[0])}` };
-  }
-  // najbližší otvárací deň (sviatky sa preskočia)
-  for (let i = 1; i <= 10; i++) {
-    const d = place.week[(now.day + i) % 7];
-    if (d && d.int.length && !holidayState(cfg, place, addDays(now.iso, i))) {
-      const lbl = i === 1 ? 'zajtra' : i < 7 ? SHORT[d.d] : `${SHORT[d.d]} ${+addDays(now.iso, i).slice(8)}. ${+addDays(now.iso, i).slice(5, 7)}.`;
+  // dnes ešte otvoria?
+  const next = today.int.find(([o]) => toMin(o) > now.min);
+  if (next) return { open: false, text: `zatvorené · otvára o ${fmt(next[0])}` };
+  // najbližší otvárací deň (sviatky a mimoriadne zatvorené dni sa preskočia)
+  for (let i = 1; i <= 14; i++) {
+    const iso = addDays(now.iso, i);
+    const d = hoursOn(cfg, place, iso);
+    if (d.int.length) {
+      const name = SHORT[place.week[weekday(iso)].d];
+      const lbl = i === 1 ? 'zajtra' : i < 7 ? name : `${name} ${shortDate(iso)}`;
       return { open: false, text: `zatvorené · otvára ${lbl} o ${fmt(d.int[0][0])}` };
     }
   }
@@ -74,9 +85,8 @@ export async function initHours() {
     body.innerHTML = '';
     for (const place of places) {
       const st = statusNow(place, now, cfg);
-      const today = place.week[now.day];
-      const holiday = holidayState(cfg, place, now.iso);
-      const todayText = holiday === 'closed' ? 'sviatok' : today ? dayHours(today) : '—';
+      const todayHours = hoursOn(cfg, place, now.iso);
+      const todayText = dayHours(todayHours);
       const summary = el('summary', { class: 'oh-head' }, [
         el('span', { class: 'oh-main' }, [
           el('span', { class: 'oh-name', text: place.name }),
@@ -90,14 +100,23 @@ export async function initHours() {
       ]);
       const week = el('ul', { class: 'oh-week' });
       place.week.forEach((entry, i) => {
-        week.appendChild(el('li', { class: i === now.day ? 'oh-today' : '' }, [
+        week.appendChild(el('li', { class: i === now.day && todayHours.kind === 'normal' ? 'oh-today' : '' }, [
           el('span', { class: 'oh-day', text: SHORT[entry.d] || entry.d }),
           el('span', { class: 'oh-time', text: dayHours(entry) }),
         ]));
       });
+      // mimoriadne hodiny: dnešné a najbližšie dva týždne
+      const special = Object.keys(place.special || {}).filter(d => d >= now.iso && d <= addDays(now.iso, 14)).sort();
+      const specialList = special.length ? el('ul', { class: 'oh-week' }, special.map(d => el('li', { class: d === now.iso ? 'oh-today' : '' }, [
+        el('span', { class: 'oh-day', text: `${SHORT[place.week[weekday(d)].d]} ${shortDate(d)}` }),
+        el('span', { class: 'oh-time', text: dayHours({ int: place.special[d] }) }),
+      ]))) : null;
       const block = el('details', { class: 'oh-place' }, [
         summary,
         place.subtitle ? el('div', { class: 'oh-sub', text: place.subtitle }) : null,
+        specialList ? el('div', { class: 'oh-sub', text: 'Mimoriadne hodiny' }) : null,
+        specialList,
+        specialList ? el('div', { class: 'oh-sub', text: 'Bežný týždeň' }) : null,
         week,
       ].filter(Boolean));
       if (opened.has(place.name)) block.open = true;

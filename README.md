@@ -67,6 +67,15 @@ Akcie (Mikuláš, trhy, koncerty…) sa zadávajú ručne do [`events.json`](eve
 Karta ukazuje len nadchádzajúce podujatia (po skončení sa samy skryjú) a pás
 „Dnes v obci" upozorní na najbližšie, ak je do 14 dní.
 
+## Mimoriadne otváracie hodiny
+
+V `config.json → openingHours` má miesto voliteľné `special` (dátum → hodiny, `[]` =
+zatvorené). Má prednosť pred sviatkami aj bežným týždňom:
+
+```json
+"special": { "2026-12-24": [["5:30", "11:00"]], "2026-12-25": [] }
+```
+
 ## Prispôsobenie a upozornenia
 
 Tlačidlo **⚙** v hlavičke otvorí nastavenia. Bez registrácie — všetko je anonymné:
