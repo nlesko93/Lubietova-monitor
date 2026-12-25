@@ -221,6 +221,7 @@
     {
       "name": "Jednota (COOP)",
       "shop": true,
+      "special": { "2026-12-24": [["6:15", "11:00"]], "2026-12-25": [], "2026-12-26": [], "2026-12-27": [], "2026-12-31": [["6:15", "15:00"]], "2027-01-01": [], "2027-01-06": [["6:15", "15:00"]] },
       "subtitle": "potraviny · Nám. V. Dunajského 30",
       "url": "https://www.coopka.sk/predajne/lubietova/coop-jednota-nam-v-dunajskeho-30/",
       "week": [
