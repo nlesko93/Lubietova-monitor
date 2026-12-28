@@ -3,7 +3,9 @@
 // a zapíše najbližšie termíny. Roky, pre ktoré je v config.json → wasteSchedule
 // tlačený harmonogram obce, sa berú odtiaľ; z kalendára sa k nim pridajú len
 // druhy zberu, ktoré v harmonograme nie sú (napr. nebezpečný odpad).
-import { getText, writeResult, CONFIG } from './lib.mjs';
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { getText, writeResult, CONFIG, DATA_DIR } from './lib.mjs';
 
 const HORIZON_DAYS = 120;
 const MAX_ITEMS = 20;
@@ -16,6 +18,54 @@ function scheduled(schedule) {
       days.flatMap((list, month) => list.map(day => ({ ts: Date.UTC(+year, month, day, 12), title, note })))));
 }
 
+// Celoročný harmonogram ako .ics, ktorý si ľudia pridajú do svojho kalendára:
+// celodenné udalosti s pripomienkou deň vopred o 18:00. Stále UID, aby opätovný
+// import termíny aktualizoval a nezdvojil.
+export function buildIcs(year, kinds) {
+  const ymd = ts => new Date(ts).toISOString().slice(0, 10).replace(/-/g, '');
+  const esc = s => s.replace(/[\\;,]/g, '\\$&').replace(/\n/g, '\\n');
+  const slug = s => s.normalize('NFD').replace(/[^\w ]/g, '').toLowerCase().replace(/ +/g, '-');
+  const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
+  const events = scheduled({ [year]: kinds }).sort((a, b) => a.ts - b.ts).flatMap(ev => [
+    'BEGIN:VEVENT',
+    `UID:${ymd(ev.ts)}-${slug(ev.title)}@lubietova-monitor`,
+    `DTSTAMP:${stamp}`,
+    `DTSTART;VALUE=DATE:${ymd(ev.ts)}`,
+    `DTEND;VALUE=DATE:${ymd(ev.ts + 86400e3)}`,
+    `SUMMARY:${esc(`Zber odpadu: ${ev.title}`)}`,
+    ...(ev.note ? [`DESCRIPTION:${esc(ev.note)}`] : []),
+    'TRANSP:TRANSPARENT',
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(`Zajtra sa vyváža: ${ev.title}`)}`, 'TRIGGER:-PT6H', 'END:VALARM',
+    'END:VEVENT',
+  ]);
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lubietova nazivo//Zber odpadu//SK', 'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH', `X-WR-CALNAME:${esc(`Zber odpadu Ľubietová ${year}`)}`, ...events, 'END:VCALENDAR']
+    .map(fold).join('\r\n') + '\r\n';
+}
+
+// RFC 5545: riadok najviac 75 bajtov, pokračovanie začína medzerou
+function fold(line) {
+  let out = '', len = 0;
+  for (const ch of line) {
+    const n = Buffer.byteLength(ch);
+    if (len + n > 75) { out += '\r\n '; len = 1; }
+    out += ch; len += n;
+  }
+  return out;
+}
+
+async function writeCalendars(schedule, thisYear) {
+  const out = [];
+  await mkdir(DATA_DIR, { recursive: true });
+  for (const [year, kinds] of Object.entries(schedule)) {
+    if (+year < thisYear) continue;
+    const file = `zber-odpadu-lubietova-${year}.ics`;
+    await writeFile(path.join(DATA_DIR, file), buildIcs(year, kinds));
+    out.push({ year: +year, file: `data/${file}` });
+  }
+  return out;
+}
+
 export async function fetchWaste() {
   if (!CONFIG.wasteIcs) throw new Error('wasteIcs nie je v config.json');
   // Dnešný zvoz ukazuj celý deň, včerajší už nie. „Dnes" = dátum v čase obce
@@ -25,6 +75,7 @@ export async function fetchWaste() {
   const horizon = Date.now() + HORIZON_DAYS * 86400e3;
 
   const schedule = CONFIG.wasteSchedule || {};
+  const calendars = await writeCalendars(schedule, +todayIso.slice(0, 4));
   let events = [];
   try {
     events = parseIcs(await getText(CONFIG.wasteIcs));
@@ -48,7 +99,7 @@ export async function fetchWaste() {
     const samples = events.slice(0, 5).map(e => `${e.title}@${e.dtstart}`).join(' | ');
     console.log(`  waste: žiadne budúce termíny; vzorka udalostí: ${samples}`);
   }
-  return writeResult('waste', { items: upcoming, totalEvents: events.length });
+  return writeResult('waste', { items: upcoming, calendars, totalEvents: events.length });
 }
 
 // --- ICS parser (folded lines, DTSTART date/datetime, základné RRULE) ---

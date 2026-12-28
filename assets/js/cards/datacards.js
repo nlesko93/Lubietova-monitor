@@ -515,6 +515,15 @@ export function initWaste() {
       ]));
     }
     if (d.items.length > 1) body.appendChild(list);
+
+    // celý rok do vlastného kalendára (.ics); bez atribútu download, aby iPhone
+    // rovno ponúkol pridanie udalostí
+    const cals = (d.calendars || []).filter(c => c.year >= new Date().getFullYear());
+    if (cals.length) {
+      body.appendChild(el('div', { class: 'link-row' }, cals.map(c =>
+        el('a', { class: 'btn-link', href: c.file, target: '_blank', rel: 'noopener', text: `📅 Pridať do kalendára (${c.year})` }))));
+      body.appendChild(el('p', { class: 'chart-caption', text: 'Súbor .ics so všetkými termínmi na celý rok a pripomienkou deň vopred o 18:00.' }));
+    }
     body.appendChild(el('p', { class: 'chart-caption', text: 'Zdroj: harmonogram zberu odpadu obce na rok 2027 a verejný kalendár zvozu obce' }));
   }, { emptyText: 'V kalendári nie sú žiadne najbližšie termíny zvozu.' });
 }
