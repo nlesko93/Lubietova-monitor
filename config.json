@@ -28,6 +28,26 @@
     }
   ],
   "wasteIcs": "https://calendar.google.com/calendar/ical/584b83aabc25df783476ea01cbf78f22d42ce49643975e42afc42d506797ba84%40group.calendar.google.com/public/basic.ics",
+  "wasteSchedule": {
+    "2027": {
+      "Komunálny odpad": {
+        "note": "Iba kontajnery označené známkou; priložené vrecia a krabice nevyvezú.",
+        "days": [[11, 25], [8, 22], [8, 22], [5, 19], [3, 17, 31], [14, 28], [12, 26], [9, 23], [6, 20], [4, 18], [1, 15, 29], [13, 27]]
+      },
+      "Plasty": {
+        "note": "Žlté vrecia a kontajnery, aj tetrapaky a nevratné plechovky. Vyložiť možno aj elektroodpad, batérie, žiarovky a kuchynský olej vo fľaši.",
+        "days": [[14], [11], [11], [8], [6], [3], [1, 29], [26], [23], [21], [18], [16]]
+      },
+      "Papier": {
+        "note": "Kartóny rozobrať, vložiť do jedného a ochrániť pred dažďom; drobné obaly do modrého vreca.",
+        "days": [[6], [], [3], [28], [], [23], [], [18], [], [13], [], [8]]
+      },
+      "Sklo": {
+        "note": "Zváža sa z kontajnerov na sklo.",
+        "days": [[5], [2], [2, 25], [29], [28], [24], [22], [20], [16], [14], [12], [9]]
+      }
+    }
+  },
   "busLines": [
     {
       "line": "610",

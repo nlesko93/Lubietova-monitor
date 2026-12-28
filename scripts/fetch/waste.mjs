@@ -1,29 +1,48 @@
 // Zber odpadu — verejný iCal kalendár obce (Google Calendar ICS).
 // Parsuje VEVENT bloky, rozbaľuje jednoduché RRULE (WEEKLY/MONTHLY interval)
-// a zapíše najbližšie termíny.
+// a zapíše najbližšie termíny. Roky, pre ktoré je v config.json → wasteSchedule
+// tlačený harmonogram obce, sa berú odtiaľ; z kalendára sa k nim pridajú len
+// druhy zberu, ktoré v harmonograme nie sú (napr. nebezpečný odpad).
 import { getText, writeResult, CONFIG } from './lib.mjs';
 
 const HORIZON_DAYS = 120;
 const MAX_ITEMS = 20;
+const SCHEDULED_KINDS = /plast|papier|sklo|komun|zmesov|tko/i;
+
+// { rok: { druh: { note, days: [[dni v januári], [dni vo februári], …] } } } → výskyty
+function scheduled(schedule) {
+  return Object.entries(schedule).flatMap(([year, kinds]) =>
+    Object.entries(kinds).flatMap(([title, { note, days }]) =>
+      days.flatMap((list, month) => list.map(day => ({ ts: Date.UTC(+year, month, day, 12), title, note })))));
+}
 
 export async function fetchWaste() {
   if (!CONFIG.wasteIcs) throw new Error('wasteIcs nie je v config.json');
-  const ics = await getText(CONFIG.wasteIcs);
-  const events = parseIcs(ics);
-  console.log(`  waste: ${events.length} VEVENT blokov v kalendári`);
-
   // Dnešný zvoz ukazuj celý deň, včerajší už nie. „Dnes" = dátum v čase obce
   // (celodenné udalosti sa parsujú na 12:00 UTC, takže stačí porovnať dátumy).
   const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bratislava' }).format(new Date());
   const now = Date.parse(`${todayIso}T00:00:00Z`);
   const horizon = Date.now() + HORIZON_DAYS * 86400e3;
 
+  const schedule = CONFIG.wasteSchedule || {};
+  let events = [];
+  try {
+    events = parseIcs(await getText(CONFIG.wasteIcs));
+    console.log(`  waste: ${events.length} VEVENT blokov v kalendári`);
+  } catch (err) {
+    // výpadok kalendára nevadí, ak máme na tento rok harmonogram
+    if (!schedule[todayIso.slice(0, 4)]) throw err;
+    console.log(`  waste: kalendár nedostupný (${err.message}), používam harmonogram`);
+  }
+
   const upcoming = events
     .flatMap(ev => expand(ev, now, horizon))
+    .filter(ev => !(schedule[new Date(ev.ts).getUTCFullYear()] && SCHEDULED_KINDS.test(ev.title)))
+    .concat(scheduled(schedule))
     .filter(ev => new Date(ev.ts).toISOString().slice(0, 10) >= todayIso && ev.ts <= horizon)
     .sort((a, b) => a.ts - b.ts)
     .slice(0, MAX_ITEMS)
-    .map(ev => ({ date: new Date(ev.ts).toISOString().slice(0, 10), title: ev.title }));
+    .map(ev => ({ date: new Date(ev.ts).toISOString().slice(0, 10), title: ev.title, ...(ev.note && { note: ev.note }) }));
 
   if (!upcoming.length && events.length) {
     const samples = events.slice(0, 5).map(e => `${e.title}@${e.dtstart}`).join(' | ');

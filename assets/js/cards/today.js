@@ -79,7 +79,7 @@ export async function initToday() {
     const next = (d.items || []).find(it => daysFromToday(it.date) >= 0);
     if (!next) return;
     const n = daysFromToday(next.date);
-    const when = n === 0 ? 'dnes' : n === 1 ? 'zajtra' : `o ${n} dní`;
+    const when = n === 0 ? 'dnes' : n === 1 ? 'zajtra' : `o ${n} ${n < 5 ? 'dni' : 'dní'}`;
     const date = new Intl.DateTimeFormat('sk-SK', { weekday: 'short', day: 'numeric', month: 'numeric' }).format(new Date(next.date));
     set('waste', {
       icon: '♻️', label: 'Zber odpadu', value: `${when} · ${next.title}`, sub: date,

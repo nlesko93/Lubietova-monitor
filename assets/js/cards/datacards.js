@@ -483,7 +483,7 @@ export function initWaste() {
     // Dáta môžu byť niekoľko hodín staré → termíny, ktoré už prešli, vyhoď tu
     // (inak by včerajší zvoz svietil ako „dnes").
     const daysTo = daysFromToday;
-    const dayLabel = n => n === 0 ? 'dnes' : n === 1 ? 'zajtra' : `o ${n} dní`;
+    const dayLabel = n => n === 0 ? 'dnes' : n === 1 ? 'zajtra' : `o ${n} ${n < 5 ? 'dni' : 'dní'}`;
     const dateFmt = new Intl.DateTimeFormat('sk-SK', { weekday: 'short', day: 'numeric', month: 'numeric' });
     d = { ...d, items: d.items.filter(it => daysTo(it.date) >= 0) };
     if (!d.items.length) {
@@ -503,6 +503,8 @@ export function initWaste() {
       ]),
     ]));
 
+    if (next.note) body.appendChild(el('p', { class: 'chart-caption', text: next.note }));
+
     const list = el('ul', { class: 'item-list' });
     for (const it of d.items.slice(1, 6)) {
       const [, em, c] = wasteKind(it.title);
@@ -513,7 +515,7 @@ export function initWaste() {
       ]));
     }
     if (d.items.length > 1) body.appendChild(list);
-    body.appendChild(el('p', { class: 'chart-caption', text: 'Zdroj: verejný kalendár zvozu odpadu obce (Google Calendar)' }));
+    body.appendChild(el('p', { class: 'chart-caption', text: 'Zdroj: harmonogram zberu odpadu obce na rok 2027 a verejný kalendár zvozu obce' }));
   }, { emptyText: 'V kalendári nie sú žiadne najbližšie termíny zvozu.' });
 }
 

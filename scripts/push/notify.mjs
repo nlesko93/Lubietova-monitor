@@ -46,11 +46,13 @@ export async function candidates(now = new Date(), { reliable = false } = {}) {
   // 🗑️ odpad — deň pred zberom
   const waste = await readData('waste');
   if (waste?.ok && dayBefore) {
-    const kinds = (waste.items || []).filter(i => i.date === tomorrow).map(i => i.title);
+    const due = (waste.items || []).filter(i => i.date === tomorrow);
+    const kinds = due.map(i => i.title);
+    const notes = due.map(i => i.note).filter(Boolean).join(' ');
     if (kinds.length) add({
       id: `odpad:${tomorrow}`, topic: 'odpad', kind: 'timed',
       title: `🗑️ Zajtra sa vyváža: ${kinds.join(', ')}`,
-      body: `${fmtDay(tomorrow)} · nezabudnite vyložiť nádoby`,
+      body: `${fmtDay(tomorrow)} · ${notes || 'nezabudnite vyložiť nádoby'}`,
       url: '#card-waste', ttl: 10 * 3600,
     });
   }

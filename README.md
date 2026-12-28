@@ -20,7 +20,7 @@ prepínač (aj podľa nastavenia systému).
 ### 🏛 Obec a samospráva
 | Karta | Zdroj | Obnovovanie |
 |---|---|---|
-| Zber odpadu (kalendár) | Google Calendar ICS (v `config.json`) | pri behu Actions |
+| Zber odpadu | ročný harmonogram obce v `config.json → wasteSchedule` (dni podľa mesiacov) + Google Calendar ICS | statické / pri behu Actions |
 | Odstávky elektriny | [SSD](https://www.ssd.sk/) / oznamy obce | pri behu Actions |
 | Otváracie hodiny (obecný úrad, pošta, Jednota, lekáreň) | statické v `config.json` + „otvorené teraz" v prehliadači | 1 min (výpočet) |
 | Bohoslužby — katolícke (čas, úmysel, kňaz, celá farnosť) + farské oznamy; evanjelické služby Božie (pravidelný rozpis, kontakt, odkaz na Facebook zboru) | [medzibrod.fara.sk](https://medzibrod.fara.sk/) (RSS kalendár + blog; Ľubietová je filiálka farnosti Medzibrod), [ecav.sk](https://ecav.sk/zapadny-distrikt/zvolensky-seniorat/lubietova) | pri každom behu |
